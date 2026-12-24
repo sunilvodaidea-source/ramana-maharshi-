@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#061a4d;color:#fff}
@@ -79,14 +80,13 @@ const WORKER_BASE = "https://ramana.sunilvodaidea.workers.dev";
 const PHOTO_LOG_KEY = "ny_corner_photo_history";
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 
-let pages=JSON.parse(localStorage.getItem("pages")||'["ಮುಖಪುಟ","ನಿಮ್ಮ ಬರಹ","ಸಂಪರ್ಕ"]');
-let posts=JSON.parse(localStorage.getItem("posts")||"[]");
-let currentPage="ಮುಖಪುಟ";
-let logged=sessionStorage.getItem("logged")==="1";
+let pages = ["ಮುಖಪುಟ", "ನಿಮ್ಮ ಬರಹ", "ಸಂಪರ್ಕ"];
+let posts = [];
+let currentPage = "ಮುಖಪುಟ";
+let logged = sessionStorage.getItem("logged") === "1";
 
-const $=id=>document.getElementById(id);
-const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const save=()=>{localStorage.setItem("posts",JSON.stringify(posts));localStorage.setItem("pages",JSON.stringify(pages));};
+const $ = id => document.getElementById(id);
+const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function recordPhotoLocal(status, detail = "") {
   const now = Date.now();
@@ -134,89 +134,150 @@ function onPostPhotoError(img, id) {
   sendPhotoHealthD1("BREAK", `post-${id}: ${img.src.slice(0, 80)}`);
 }
 
-function render(){
- $("menu").innerHTML=pages.map(p=>`<span class="${p===currentPage?'active':''}" onclick="currentPage='${esc(p)}';render()">${esc(p)}</span>`).join("");
- $("postPage").innerHTML=pages.map(p=>`<option ${p===currentPage?'selected':''}>${esc(p)}</option>`).join("");
-
- const list=posts.filter(p=>p.page===currentPage);
- $("feed").innerHTML=list.length?list.map(p=>`
-  <div class="post"><h2>${esc(p.title)}</h2>
-  ${p.photo?`<img src="${esc(p.photo)}" onload="onPostPhotoLoad(${p.id})" onerror="onPostPhotoError(this,${p.id})">`:""}
-  ${p.link?`<p><a href="${esc(p.link)}" target="_blank">Photo Link Open ಮಾಡಿ</a></p>`:""}
-  <p>${esc(p.text)}</p>
-  <button onclick="likePost(${p.id})">❤️ Like (${p.likes||0})</button>
-  <input id="name${p.id}" placeholder="ನಿಮ್ಮ ಹೆಸರು">
-  <input id="comment${p.id}" placeholder="Comment">
-  <button onclick="addComment(${p.id})">Comment</button>
-  ${(p.comments||[]).map(c=>`<p>💬 <b>${esc(c.name)}</b>: ${esc(c.text)}</p>`).join("")}
-  </div>`).join(""):`<div class="post">${esc(currentPage)} page ನಲ್ಲಿ post ಇಲ್ಲ</div>`;
-
- $("delList").innerHTML=posts.map(p=>`<p>${esc(p.title)}
-  <button onclick="deletePost(${p.id})">Delete Post</button>
-  <button onclick="deletePhoto(${p.id})">Delete Photo</button></p>`).join("");
+async function syncFromD1() {
+  try {
+    const res = await fetch(`${WORKER_BASE}/api/state`);
+    const data = await res.json();
+    if (data.ok) {
+      pages = data.pages?.length ? data.pages : pages;
+      if (!pages.includes(currentPage)) currentPage = pages[0];
+      posts = data.posts || [];
+      localStorage.setItem("pages", JSON.stringify(pages));
+      localStorage.setItem("posts", JSON.stringify(posts));
+      render();
+    }
+  } catch (err) {
+    pages = JSON.parse(localStorage.getItem("pages") || JSON.stringify(pages));
+    posts = JSON.parse(localStorage.getItem("posts") || "[]");
+    render();
+  }
 }
 
-function openAdmin(){
- $("admin").style.display="block";
- $("loginBox").style.display=logged?"none":"block";
- $("panel").style.display=logged?"block":"none";
-}
-function login(){
- if($("pwd").value!=="Ramana@Temp2026")return alert("Password ತಪ್ಪು");
- logged=true;sessionStorage.setItem("logged","1");openAdmin();
-}
-function logout(){logged=false;sessionStorage.removeItem("logged");openAdmin();}
+function render() {
+  $("menu").innerHTML = pages.map(p => `<span class="${p === currentPage ? 'active' : ''}" onclick="currentPage='${esc(p)}';render()">${esc(p)}</span>`).join("");
+  $("postPage").innerHTML = pages.map(p => `<option ${p === currentPage ? 'selected' : ''}>${esc(p)}</option>`).join("");
 
-function photoOption(){
- const t=document.querySelector('input[name="photoType"]:checked').value;
- $("computerBox").style.display=t==="computer"?"block":"none";
- $("megaBox").style.display=t==="mega"?"block":"none";
- $("cloudBox").style.display=t==="cloud"?"block":"none";
- previewPhoto();
-}
-function previewPhoto(){
- const t=document.querySelector('input[name="photoType"]:checked').value;
- const img=$("preview");
- if(t==="computer"&&$("photo").files[0]){img.src=URL.createObjectURL($("photo").files[0]);img.style.display="block";}
- else if(t==="mega"&&$("megaLink").value){img.src=$("megaLink").value;img.style.display="block";}
- else if(t==="cloud"&&$("cloudLink").value){img.src=$("cloudLink").value;img.style.display="block";}
- else img.style.display="none";
+  const list = posts.filter(p => p.page === currentPage);
+  $("feed").innerHTML = list.length ? list.map(p => `
+    <div class="post"><h2>${esc(p.title)}</h2>
+    ${p.photo ? `<img src="${esc(p.photo)}" onload="onPostPhotoLoad(${p.id})" onerror="onPostPhotoError(this,${p.id})">` : ""}
+    ${p.link ? `<p><a href="${esc(p.link)}" target="_blank">Photo Link Open ಮಾಡಿ</a></p>` : ""}
+    <p>${esc(p.text)}</p>
+    <button onclick="likePost(${p.id})">❤️ Like (${p.likes || 0})</button>
+    <input id="name${p.id}" placeholder="ನಿಮ್ಮ ಹೆಸರು">
+    <input id="comment${p.id}" placeholder="Comment">
+    <button onclick="addComment(${p.id})">Comment</button>
+    ${(p.comments || []).map(c => `<p>💬 <b>${esc(c.name)}</b>: ${esc(c.text)}</p>`).join("")}
+    </div>`).join("") : `<div class="post">${esc(currentPage)} page ನಲ್ಲಿ post ಇಲ್ಲ</div>`;
+
+  $("delList").innerHTML = posts.map(p => `<p>${esc(p.title)}
+    <button onclick="deletePost(${p.id})">Delete Post</button>
+    <button onclick="deletePhoto(${p.id})">Delete Photo</button></p>`).join("");
 }
 
-function sendPost(){
- const t=document.querySelector('input[name="photoType"]:checked').value;
- const finish=(photo,link)=>{
-   posts.unshift({id:Date.now(),page:$("postPage").value,title:$("title").value,text:$("text").value,photo,link,likes:0,comments:[]});
-   currentPage=$("postPage").value;save();render();
-   $("title").value="";$("text").value="";$("photo").value="";$("megaLink").value="";$("cloudLink").value="";$("preview").style.display="none";
-   $("admin").style.display="none";
-   alert("Post ಹೋಯ್ತು");
- };
- if(t==="computer"&&$("photo").files[0]){
-   const r=new FileReader();
-   r.onload=()=>finish(r.result,"");
-   r.readAsDataURL($("photo").files[0]);
- }else if(t==="mega"){
-   finish($("megaLink").value.trim(),$("megaLink").value.trim());
- }else if(t==="cloud"){
-   finish($("cloudLink").value.trim(),$("cloudLink").value.trim());
- }else finish("","");
+function openAdmin() {
+  $("admin").style.display = "block";
+  $("loginBox").style.display = logged ? "none" : "block";
+  $("panel").style.display = logged ? "block" : "none";
+}
+function login() {
+  if ($("pwd").value !== "Ramana@Temp2026") return alert("Password ತಪ್ಪು");
+  logged = true; sessionStorage.setItem("logged", "1"); openAdmin();
+}
+function logout() { logged = false; sessionStorage.removeItem("logged"); openAdmin(); }
+
+function photoOption() {
+  const t = document.querySelector('input[name="photoType"]:checked').value;
+  $("computerBox").style.display = t === "computer" ? "block" : "none";
+  $("megaBox").style.display = t === "mega" ? "block" : "none";
+  $("cloudBox").style.display = t === "cloud" ? "block" : "none";
+  previewPhoto();
+}
+function previewPhoto() {
+  const t = document.querySelector('input[name="photoType"]:checked').value;
+  const img = $("preview");
+  if (t === "computer" && $("photo").files[0]) { img.src = URL.createObjectURL($("photo").files[0]); img.style.display = "block"; }
+  else if (t === "mega" && $("megaLink").value) { img.src = $("megaLink").value; img.style.display = "block"; }
+  else if (t === "cloud" && $("cloudLink").value) { img.src = $("cloudLink").value; img.style.display = "block"; }
+  else img.style.display = "none";
 }
 
-function addPage(){
- const name=$("pageName").value.trim();if(!name)return;
- if(!pages.includes(name))pages.push(name);
- currentPage=name;$("pageName").value="";save();render();
-}
-function likePost(id){const p=posts.find(x=>x.id===id);p.likes=(p.likes||0)+1;save();render();}
-function addComment(id){
- const p=posts.find(x=>x.id===id),text=$("comment"+id).value.trim();if(!text)return;
- p.comments=p.comments||[];p.comments.push({name:$("name"+id).value||"ಅತಿಥಿ",text});save();render();
-}
-function deletePost(id){posts=posts.filter(p=>p.id!==id);save();render();}
-function deletePhoto(id){const p=posts.find(x=>x.id===id);p.photo="";p.link="";save();render();}
+function sendPost() {
+  const t = document.querySelector('input[name="photoType"]:checked').value;
+  const finish = async (photo, link) => {
+    const payload = {
+      id: Date.now(),
+      page: $("postPage").value,
+      title: $("title").value,
+      text: $("text").value,
+      photo,
+      link,
+    };
+    const res = await fetch(`${WORKER_BASE}/api/posts`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) return alert("D1 Post save failed");
 
-render();
+    currentPage = payload.page;
+    $("title").value = ""; $("text").value = ""; $("photo").value = "";
+    $("megaLink").value = ""; $("cloudLink").value = ""; $("preview").style.display = "none";
+    $("admin").style.display = "none";
+    await syncFromD1();
+    alert("Post D1 ನಲ್ಲಿ ಸೇವ್ ಆಯ್ತು");
+  };
+
+  if (t === "computer" && $("photo").files[0]) {
+    const r = new FileReader();
+    r.onload = () => finish(r.result, "");
+    r.readAsDataURL($("photo").files[0]);
+  } else if (t === "mega") {
+    finish($("megaLink").value.trim(), $("megaLink").value.trim());
+  } else if (t === "cloud") {
+    finish($("cloudLink").value.trim(), $("cloudLink").value.trim());
+  } else finish("", "");
+}
+
+async function addPage() {
+  const name = $("pageName").value.trim(); if (!name) return;
+  await fetch(`${WORKER_BASE}/api/pages`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  currentPage = name; $("pageName").value = "";
+  await syncFromD1();
+}
+
+async function likePost(id) {
+  await fetch(`${WORKER_BASE}/api/posts/${id}/like`, { method: "POST" });
+  await syncFromD1();
+}
+
+async function addComment(id) {
+  const text = $("comment" + id).value.trim(); if (!text) return;
+  const name = $("name" + id).value || "ಅತಿಥಿ";
+  await fetch(`${WORKER_BASE}/api/posts/${id}/comments`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name, text }),
+  });
+  await syncFromD1();
+}
+
+async function deletePost(id) {
+  await fetch(`${WORKER_BASE}/api/posts/${id}`, { method: "DELETE" });
+  await syncFromD1();
+}
+
+async function deletePhoto(id) {
+  await fetch(`${WORKER_BASE}/api/posts/${id}/photo`, { method: "DELETE" });
+  await syncFromD1();
+}
+
+syncFromD1();
 </script>
 </body>
 </html>
