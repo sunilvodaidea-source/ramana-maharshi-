@@ -180,9 +180,19 @@ function openAdmin() {
   $("loginBox").style.display = logged ? "none" : "block";
   $("panel").style.display = logged ? "block" : "none";
 }
-function login() {
-  if ($("pwd").value !== "Ramana@Temp2026") return alert("Password ತಪ್ಪು");
-  logged = true; sessionStorage.setItem("logged", "1"); openAdmin();
+async function login() {
+  const key = $("pwd").value.trim();
+  if (!key) return alert("Admin Key ಹಾಕಿ");
+
+  try {
+    await loginAdmin(key);
+    $("pwd").value = "";
+    logged = true;
+    sessionStorage.setItem("logged", "1");
+    openAdmin();
+  } catch (err) {
+    alert(err.message || "Admin Key ತಪ್ಪು");
+  }
 }
 function logout() { logged = false; sessionStorage.removeItem("logged"); openAdmin(); }
 
