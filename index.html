@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#061a4d;color:#fff}
+header{position:fixed;top:0;left:0;right:0;background:#061a4d;z-index:10;padding:10px 16px;border-bottom:2px solid #ffd700}
+nav{display:flex;gap:18px;justify-content:center;font-weight:bold;flex-wrap:wrap}
+nav span{cursor:pointer}nav span.active{color:#ffd700}
+h1{text-align:center;margin:14px 0 4px;font-size:34px;cursor:pointer;user-select:none}
+.sub{text-align:center;color:#ffd700;margin:0}
+#feedWrap{margin-top:155px;height:calc(100vh - 155px);overflow:hidden}
+#feed{animation:up 40s linear infinite;padding:16px}
+#feedWrap:hover #feed{animation-play-state:paused}
+@keyframes up{from{transform:translateY(50vh)}to{transform:translateY(-100%)}}
+.post{background:#0b2a6b;border:1px solid #ffd700;border-radius:14px;padding:16px;margin:0 auto 16px;max-width:700px}
+.post img{width:100%;border-radius:10px}
+.post a{color:#ffd700}
+button{background:#ffd700;border:0;border-radius:20px;padding:9px 18px;font-weight:bold;cursor:pointer;margin:4px}
+input,textarea,select{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #ccc;font-size:16px}
+#admin{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:20;padding:16px;overflow:auto}
+.box{background:#fff;color:#000;max-width:620px;margin:auto;padding:20px;border-radius:14px}
+.photoBox{border:1px solid #ccc;border-radius:10px;padding:10px;margin:8px 0}
+.photoBox label{display:block;margin:6px 0;cursor:pointer}
+#preview{width:100%;border-radius:10px;display:none;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+<nav id="menu"></nav>
+<h1 ondblclick="openAdmin()">ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ</h1>
+<p class="sub">ಸಂಪಾದಕರು, ವೆಬ್ ಪೇಜ್ ಸಂಪಾದಕರು : ಚಿನ್ನತ (ಸುನಿಲ್)</p>
+</header>
+
+<div id="feedWrap"><div id="feed"></div></div>
+
+<div id="admin"><div class="box">
+<h2>Admin</h2>
+<div id="loginBox">
+<input id="pwd" type="password" placeholder="Password: Ramana@Temp2026">
+<button onclick="login()">Login</button>
+</div>
+
+<div id="panel" style="display:none">
+<h3>New Post</h3>
+<select id="postPage"></select>
+<input id="title" placeholder="Post title">
+<textarea id="text" rows="5" placeholder="Post ಬರಹ"></textarea>
+
+<div class="photoBox">
+<b>Photo Select</b>
+<label><input type="radio" name="photoType" value="computer" checked onchange="photoOption()"> 💻 Computer</label>
+<label><input type="radio" name="photoType" value="mega" onchange="photoOption()"> 🔗 MegaLink</label>
+<label><input type="radio" name="photoType" value="cloud" onchange="photoOption()"> ☁️ Cloud</label>
+
+<div id="computerBox"><input id="photo" type="file" accept="image/*" onchange="previewPhoto()"></div>
+<div id="megaBox" style="display:none"><input id="megaLink" placeholder="Mega photo link paste ಮಾಡಿ" oninput="previewPhoto()"></div>
+<div id="cloudBox" style="display:none"><input id="cloudLink" placeholder="Cloud photo link paste ಮಾಡಿ" oninput="previewPhoto()"></div>
+<img id="preview">
+</div>
+
+<button onclick="sendPost()">Send Post</button>
+
+<h3>Add Page</h3>
+<input id="pageName" placeholder="ಹೊಸ page ಹೆಸರು">
+<button onclick="addPage()">Page Create</button>
+
+<h3>Delete</h3>
+<div id="delList"></div>
+<button onclick="logout()">Logout</button>
+</div>
+<br><button onclick="admin.style.display='none'">Close</button>
+</div></div>
+
+<script>
+const WORKER_BASE = "https://ramana.sunilvodaidea.workers.dev";
+const PHOTO_LOG_KEY = "ny_corner_photo_history";
+const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+
+let pages=JSON.parse(localStorage.getItem("pages")||'["ಮುಖಪುಟ","ನಿಮ್ಮ ಬರಹ","ಸಂಪರ್ಕ"]');
+let posts=JSON.parse(localStorage.getItem("posts")||"[]");
+let currentPage="ಮುಖಪುಟ";
+let logged=sessionStorage.getItem("logged")==="1";
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const save=()=>{localStorage.setItem("posts",JSON.stringify(posts));localStorage.setItem("pages",JSON.stringify(pages));};
+
+function recordPhotoLocal(status, detail = "") {
+  const now = Date.now();
+  const logs = JSON.parse(localStorage.getItem(PHOTO_LOG_KEY) || "[]")
+    .filter((entry) => now - entry.ts <= SIX_HOURS_MS);
+  logs.push({ ts: now, time: new Date(now).toLocaleTimeString("kn-IN"), status, detail });
+  localStorage.setItem(PHOTO_LOG_KEY, JSON.stringify(logs));
+}
+
+async function sendPhotoHealthD1(status, detail = "") {
+  recordPhotoLocal(status, detail);
+  try {
+    const res = await fetch(`${WORKER_BASE}/api/photo-health`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ status, detail, ts: Date.now() }),
+    });
+    return await res.json();
+  } catch (err) {
+    return { ok: false, error: err?.message || String(err) };
+  }
+}
+
+async function checkPhotoLast6HoursD1() {
+  const res = await fetch(`${WORKER_BASE}/api/photo-health/6h`);
+  const data = await res.json();
+  console.log("D1 Last 6h:", {
+    verdict: data.verdict,
+    total: data.totalChecks,
+    ok: data.okCount,
+    breaks: data.breakCount,
+  });
+  console.table(data.logs || []);
+  return data;
+}
+
+window.sendPhotoHealthD1 = sendPhotoHealthD1;
+window.checkPhotoLast6HoursD1 = checkPhotoLast6HoursD1;
+
+function onPostPhotoLoad(id) {
+  sendPhotoHealthD1("OK", `post-${id}`);
+}
+function onPostPhotoError(img, id) {
+  img.style.display = "none";
+  sendPhotoHealthD1("BREAK", `post-${id}: ${img.src.slice(0, 80)}`);
+}
+
+function render(){
+ $("menu").innerHTML=pages.map(p=>`<span class="${p===currentPage?'active':''}" onclick="currentPage='${esc(p)}';render()">${esc(p)}</span>`).join("");
+ $("postPage").innerHTML=pages.map(p=>`<option ${p===currentPage?'selected':''}>${esc(p)}</option>`).join("");
+
+ const list=posts.filter(p=>p.page===currentPage);
+ $("feed").innerHTML=list.length?list.map(p=>`
+  <div class="post"><h2>${esc(p.title)}</h2>
+  ${p.photo?`<img src="${esc(p.photo)}" onload="onPostPhotoLoad(${p.id})" onerror="onPostPhotoError(this,${p.id})">`:""}
+  ${p.link?`<p><a href="${esc(p.link)}" target="_blank">Photo Link Open ಮಾಡಿ</a></p>`:""}
+  <p>${esc(p.text)}</p>
+  <button onclick="likePost(${p.id})">❤️ Like (${p.likes||0})</button>
+  <input id="name${p.id}" placeholder="ನಿಮ್ಮ ಹೆಸರು">
+  <input id="comment${p.id}" placeholder="Comment">
+  <button onclick="addComment(${p.id})">Comment</button>
+  ${(p.comments||[]).map(c=>`<p>💬 <b>${esc(c.name)}</b>: ${esc(c.text)}</p>`).join("")}
+  </div>`).join(""):`<div class="post">${esc(currentPage)} page ನಲ್ಲಿ post ಇಲ್ಲ</div>`;
+
+ $("delList").innerHTML=posts.map(p=>`<p>${esc(p.title)}
+  <button onclick="deletePost(${p.id})">Delete Post</button>
+  <button onclick="deletePhoto(${p.id})">Delete Photo</button></p>`).join("");
+}
+
+function openAdmin(){
+ $("admin").style.display="block";
+ $("loginBox").style.display=logged?"none":"block";
+ $("panel").style.display=logged?"block":"none";
+}
+function login(){
+ if($("pwd").value!=="Ramana@Temp2026")return alert("Password ತಪ್ಪು");
+ logged=true;sessionStorage.setItem("logged","1");openAdmin();
+}
+function logout(){logged=false;sessionStorage.removeItem("logged");openAdmin();}
+
+function photoOption(){
+ const t=document.querySelector('input[name="photoType"]:checked').value;
+ $("computerBox").style.display=t==="computer"?"block":"none";
+ $("megaBox").style.display=t==="mega"?"block":"none";
+ $("cloudBox").style.display=t==="cloud"?"block":"none";
+ previewPhoto();
+}
+function previewPhoto(){
+ const t=document.querySelector('input[name="photoType"]:checked').value;
+ const img=$("preview");
+ if(t==="computer"&&$("photo").files[0]){img.src=URL.createObjectURL($("photo").files[0]);img.style.display="block";}
+ else if(t==="mega"&&$("megaLink").value){img.src=$("megaLink").value;img.style.display="block";}
+ else if(t==="cloud"&&$("cloudLink").value){img.src=$("cloudLink").value;img.style.display="block";}
+ else img.style.display="none";
+}
+
+function sendPost(){
+ const t=document.querySelector('input[name="photoType"]:checked').value;
+ const finish=(photo,link)=>{
+   posts.unshift({id:Date.now(),page:$("postPage").value,title:$("title").value,text:$("text").value,photo,link,likes:0,comments:[]});
+   currentPage=$("postPage").value;save();render();
+   $("title").value="";$("text").value="";$("photo").value="";$("megaLink").value="";$("cloudLink").value="";$("preview").style.display="none";
+   $("admin").style.display="none";
+   alert("Post ಹೋಯ್ತು");
+ };
+ if(t==="computer"&&$("photo").files[0]){
+   const r=new FileReader();
+   r.onload=()=>finish(r.result,"");
+   r.readAsDataURL($("photo").files[0]);
+ }else if(t==="mega"){
+   finish($("megaLink").value.trim(),$("megaLink").value.trim());
+ }else if(t==="cloud"){
+   finish($("cloudLink").value.trim(),$("cloudLink").value.trim());
+ }else finish("","");
+}
+
+function addPage(){
+ const name=$("pageName").value.trim();if(!name)return;
+ if(!pages.includes(name))pages.push(name);
+ currentPage=name;$("pageName").value="";save();render();
+}
+function likePost(id){const p=posts.find(x=>x.id===id);p.likes=(p.likes||0)+1;save();render();}
+function addComment(id){
+ const p=posts.find(x=>x.id===id),text=$("comment"+id).value.trim();if(!text)return;
+ p.comments=p.comments||[];p.comments.push({name:$("name"+id).value||"ಅತಿಥಿ",text});save();render();
+}
+function deletePost(id){posts=posts.filter(p=>p.id!==id);save();render();}
+function deletePhoto(id){const p=posts.find(x=>x.id===id);p.photo="";p.link="";save();render();}
+
+render();
+</script>
+</body>
+</html>
