@@ -174,12 +174,57 @@ function render() {
     <button onclick="deletePost(${p.id})">Delete Post</button>
     <button onclick="deletePhoto(${p.id})">Delete Photo</button></p>`).join("");
 }
+const API_BASE = "https://ramana.sunilvodaidea.workers.dev";
+const ADMIN_TOKEN_KEY = "ramana_admin_token";
 
+function getAdminToken() {
+  return sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
+}
+
+function setAdminToken(token) {
+  if (token) sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+  else sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+}
+
+async function loginAdmin(key) {
+  const res = await fetch(`${API_BASE}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok || !data.token) {
+    throw new Error(data.error || "ತಪ್ಪಾದ Admin Key");
+  }
+  setAdminToken(data.token);
+  return data.token;
+}
+
+async function adminFetch(path, options = {}) {
+  const token = getAdminToken();
+  if (!token) throw new Error("ಮೊದಲು Admin ಲಾಗಿನ್ ಮಾಡಿ");
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      ...(options.headers || {}),
+    },
+  });
+
+  if (res.status === 401) {
+    setAdminToken("");
+    throw new Error("Admin session ಮುಗಿದಿದೆ; ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ");
+  }
+  return res;
+}
 function openAdmin() {
   $("admin").style.display = "block";
   $("loginBox").style.display = logged ? "none" : "block";
   $("panel").style.display = logged ? "block" : "none";
 }
+  
 async function login() {
   const key = $("pwd").value.trim();
   if (!key) return alert("Admin Key ಹಾಕಿ");
