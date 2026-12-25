@@ -270,9 +270,10 @@ function previewPhoto() {
   if (t === "computer" && $("photo").files[0]) {
     img.src = URL.createObjectURL($("photo").files[0]);
     img.style.display = "block";
-  } else if (t === "mega" && $("megaLink").value) {
-    img.src = $("megaLink").value;
-    img.style.display = "block";
+ } else if (t === "mega") {
+    const megaUrl = $("megaLink").value.trim();
+    await finish("", megaUrl);
+  }
   } else if (t === "cloud" && $("cloudLink").value) {
     img.src = $("cloudLink").value;
     img.style.display = "block";
