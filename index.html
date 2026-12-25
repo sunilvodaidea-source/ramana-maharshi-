@@ -75,16 +75,35 @@ input,textarea,select{width:100%;padding:10px;margin:6px 0;border-radius:8px;bor
 
 <script>
 const WORKER_BASE = "https://ramana.sunilvodaidea.workers.dev";
+const API_BASE = WORKER_BASE;
+const ADMIN_TOKEN_KEY = "ramana_admin_token";
 const PHOTO_LOG_KEY = "ny_corner_photo_history";
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 
-let pages = ["", "sunilvodaidea@gmail.com", ""];
+let pages = ["ಮುಖಪುಟ"];
 let posts = [];
 let currentPage = "ಮುಖಪುಟ";
-let logged = sessionStorage.getItem("logged") === "1";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function getAdminToken() {
+  return sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
+}
+
+function setAdminToken(token) {
+  if (token) {
+    sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+    sessionStorage.setItem("logged", "1");
+  } else {
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    sessionStorage.removeItem("logged");
+  }
+}
+
+function isAdminLoggedIn() {
+  return Boolean(getAdminToken());
+}
 
 function recordPhotoLocal(status, detail = "") {
   const now = Date.now();
@@ -137,7 +156,8 @@ async function syncFromD1() {
     const res = await fetch(`${WORKER_BASE}/api/state`);
     const data = await res.json();
     if (data.ok) {
-      pages = data.pages?.length ? data.pages : pages;
+      const cleanedPages = (data.pages || []).filter(p => String(p || "").trim());
+      pages = cleanedPages.length ? cleanedPages : pages;
       if (!pages.includes(currentPage)) currentPage = pages[0];
       posts = data.posts || [];
       localStorage.setItem("pages", JSON.stringify(pages));
@@ -172,17 +192,6 @@ function render() {
     <button onclick="deletePost(${p.id})">Delete Post</button>
     <button onclick="deletePhoto(${p.id})">Delete Photo</button></p>`).join("");
 }
-const API_BASE = "https://ramana.sunilvodaidea.workers.dev";
-const ADMIN_TOKEN_KEY = "ramana_admin_token";
-
-function getAdminToken() {
-  return sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
-}
-
-function setAdminToken(token) {
-  if (token) sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
-  else sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-}
 
 async function loginAdmin(key) {
   const res = await fetch(`${API_BASE}/api/auth/login`, {
@@ -198,29 +207,131 @@ async function loginAdmin(key) {
   return data.token;
 }
 
-async function deletePost(id) {
+async function adminFetch(path, options = {}) {
+  const token = getAdminToken();
+  if (!token) throw new Error("ಮೊದಲು Admin ಲಾಗಿನ್ ಮಾಡಿ");
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      ...(options.headers || {}),
+    },
+  });
+
+  if (res.status === 401) {
+    setAdminToken("");
+    openAdmin();
+    throw new Error("Admin session ಮುಗಿದಿದೆ; ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ");
+  }
+  return res;
+}
+
+function openAdmin() {
+  const authed = isAdminLoggedIn();
+  $("admin").style.display = "block";
+  $("loginBox").style.display = authed ? "none" : "block";
+  $("panel").style.display = authed ? "block" : "none";
+}
+
+async function login() {
+  const key = $("pwd").value.trim();
+  if (!key) {
+    alert("Admin Key ಹಾಕಿ");
+    return;
+  }
+
   try {
-    const res = await adminFetch(`/api/posts/${id}`, { method: "DELETE" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.ok === false) {
-      return alert(data.error || "Delete failed");
-    }
-    await syncFromD1();
+    await loginAdmin(key);
+    $("pwd").value = "";
+    openAdmin();
   } catch (err) {
-    alert(err.message || "Admin auth error");
+    alert(err.message || "Admin Key ತಪ್ಪು");
   }
 }
 
-async function deletePhoto(id) {
-  try {
-    const res = await adminFetch(`/api/posts/${id}/photo`, { method: "DELETE" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.ok === false) {
-      return alert(data.error || "Photo delete failed");
+function logout() {
+  setAdminToken("");
+  openAdmin();
+}
+
+function photoOption() {
+  const t = document.querySelector('input[name="photoType"]:checked').value;
+  $("computerBox").style.display = t === "computer" ? "block" : "none";
+  $("megaBox").style.display = t === "mega" ? "block" : "none";
+  $("cloudBox").style.display = t === "cloud" ? "block" : "none";
+  previewPhoto();
+}
+
+function previewPhoto() {
+  const t = document.querySelector('input[name="photoType"]:checked').value;
+  const img = $("preview");
+  if (t === "computer" && $("photo").files[0]) {
+    img.src = URL.createObjectURL($("photo").files[0]);
+    img.style.display = "block";
+  } else if (t === "mega" && $("megaLink").value) {
+    img.src = $("megaLink").value;
+    img.style.display = "block";
+  } else if (t === "cloud" && $("cloudLink").value) {
+    img.src = $("cloudLink").value;
+    img.style.display = "block";
+  } else {
+    img.style.display = "none";
+  }
+}
+
+async function sendPost() {
+  const t = document.querySelector('input[name="photoType"]:checked').value;
+
+  const finish = async (photo, link) => {
+    const payload = {
+      id: Date.now(),
+      page: $("postPage").value,
+      title: $("title").value,
+      text: $("text").value,
+      photo,
+      link,
+    };
+
+    try {
+      const res = await adminFetch("/api/posts", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || out.ok === false) {
+        alert(out.error || "D1 Post save failed");
+        return;
+      }
+
+      currentPage = payload.page;
+      $("title").value = "";
+      $("text").value = "";
+      $("photo").value = "";
+      $("megaLink").value = "";
+      $("cloudLink").value = "";
+      $("preview").style.display = "none";
+      $("admin").style.display = "none";
+      await syncFromD1();
+      alert("Post D1 ನಲ್ಲಿ ಸೇವ್ ಆಯ್ತು");
+    } catch (err) {
+      alert(err.message || "Admin auth error");
     }
-    await syncFromD1();
-  } catch (err) {
-    alert(err.message || "Admin auth error");
+  };
+
+  if (t === "computer" && $("photo").files[0]) {
+    const r = new FileReader();
+    r.onload = () => {
+      void finish(r.result, "");
+    };
+    r.readAsDataURL($("photo").files[0]);
+  } else if (t === "mega") {
+    await finish($("megaLink").value.trim(), $("megaLink").value.trim());
+  } else if (t === "cloud") {
+    await finish($("cloudLink").value.trim(), $("cloudLink").value.trim());
+  } else {
+    await finish("", "");
   }
 }
 
@@ -232,9 +343,10 @@ async function addPage() {
       method: "POST",
       body: JSON.stringify({ name }),
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.ok === false) {
-      return alert(data.error || "Page create failed");
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || out.ok === false) {
+      alert(out.error || "Page create failed");
+      return;
     }
     currentPage = name;
     $("pageName").value = "";
@@ -243,104 +355,6 @@ async function addPage() {
     alert(err.message || "Admin auth error");
   }
 }
-  if (res.status === 401) {
-    setAdminToken("");
-    throw new Error("Admin session ಮುಗಿದಿದೆ; ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ");
-  }
-  return res;
-}
-function openAdmin() {
-  $("admin").style.display = "block";
-  $("loginBox").style.display = logged ? "none" : "block";
-  $("panel").style.display = logged ? "block" : "none";
-}
-  
-async function login() {
-  const key = $("pwd").value.trim();
-  if (!key) return alert("Admin Key ಹಾಕಿ");
-
-  try {
-    await loginAdmin(key);
-    $("pwd").value = "";
-    logged = true;
-    sessionStorage.setItem("logged", "1");
-    openAdmin();
-  } catch (err) {
-    alert(err.message || "Admin Key ತಪ್ಪು");
-  }
-}
-function logout() { logged = false; sessionStorage.removeItem("logged"); openAdmin(); }
-
-function photoOption() {
-  const t = document.querySelector('input[name="photoType"]:checked').value;
-  $("computerBox").style.display = t === "computer" ? "block" : "none";
-  $("megaBox").style.display = t === "mega" ? "block" : "none";
-  $("cloudBox").style.display = t === "cloud" ? "block" : "none";
-  previewPhoto();
-}
-function previewPhoto() {
-  const t = document.querySelector('input[name="photoType"]:checked').value;
-  const img = $("preview");
-  if (t === "computer" && $("photo").files[0]) { img.src = URL.createObjectURL($("photo").files[0]); img.style.display = "block"; }
-  else if (t === "mega" && $("megaLink").value) { img.src = $("megaLink").value; img.style.display = "block"; }
-  else if (t === "cloud" && $("cloudLink").value) { img.src = $("cloudLink").value; img.style.display = "block"; }
-  else img.style.display = "none";
-}
-
-async function sendPost() {
-  const t = document.querySelector('input[name="photoType"]:checked').value;
-  const finish = async (photo, link) => {
-    const payload = {
-      id: Date.now(),
-      page: $("postPage").value,
-      title: $("title").value,
-      text: $("text").value,
-      photo,
-      link,
-    };
-    try {
-      const res = await adminFetch("/api/posts", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok || !out.ok) {
-        alert(out.error || "D1 Post save failed");
-        return;
-      }
-      currentPage = payload.page;
-      $("title").value = ""; $("text").value = ""; $("photo").value = "";
-      $("megaLink").value = ""; $("cloudLink").value = ""; $("preview").style.display = "none";
-      $("admin").style.display = "none";
-      await syncFromD1();
-      alert("Post D1 ನಲ್ಲಿ ಸೇವ್ ಆಯ್ತು");
-    } catch (err) {
-      alert(err.message || "Admin auth error");
-    }
-  };
-
-  if (t === "computer" && $("photo").files[0]) {
-    const r = new FileReader();
-    r.onload = () => { void finish(r.result, ""); };
-    r.readAsDataURL($("photo").files[0]);
-  } else if (t === "mega") {
-    await finish($("megaLink").value.trim(), $("megaLink").value.trim());
-  } else if (t === "cloud") {
-    await finish($("cloudLink").value.trim(), $("cloudLink").value.trim());
-  } else {
-    await finish("", "");
-  }
-}
-async function addPage() {
-  const name = $("pageName").value.trim(); if (!name) return;
-  await fetch(`${WORKER_BASE}/api/pages`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name }),
-  });
-  currentPage = name; $("pageName").value = "";
-  await syncFromD1();
-}
 
 async function likePost(id) {
   await fetch(`${WORKER_BASE}/api/posts/${id}/like`, { method: "POST" });
@@ -348,7 +362,8 @@ async function likePost(id) {
 }
 
 async function addComment(id) {
-  const text = $("comment" + id).value.trim(); if (!text) return;
+  const text = $("comment" + id).value.trim();
+  if (!text) return;
   const name = $("name" + id).value || "ಅತಿಥಿ";
   await fetch(`${WORKER_BASE}/api/posts/${id}/comments`, {
     method: "POST",
@@ -359,13 +374,31 @@ async function addComment(id) {
 }
 
 async function deletePost(id) {
-  await fetch(`${WORKER_BASE}/api/posts/${id}`, { method: "DELETE" });
-  await syncFromD1();
+  try {
+    const res = await adminFetch(`/api/posts/${id}`, { method: "DELETE" });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || out.ok === false) {
+      alert(out.error || "Delete failed");
+      return;
+    }
+    await syncFromD1();
+  } catch (err) {
+    alert(err.message || "Admin auth error");
+  }
 }
 
 async function deletePhoto(id) {
-  await fetch(`${WORKER_BASE}/api/posts/${id}/photo`, { method: "DELETE" });
-  await syncFromD1();
+  try {
+    const res = await adminFetch(`/api/posts/${id}/photo`, { method: "DELETE" });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || out.ok === false) {
+      alert(out.error || "Photo delete failed");
+      return;
+    }
+    await syncFromD1();
+  } catch (err) {
+    alert(err.message || "Admin auth error");
+  }
 }
 
 syncFromD1();
