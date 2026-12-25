@@ -12,10 +12,8 @@ nav{display:flex;gap:18px;justify-content:center;font-weight:bold;flex-wrap:wrap
 nav span{cursor:pointer}nav span.active{color:#ffd700}
 h1{text-align:center;margin:14px 0 4px;font-size:34px;cursor:pointer;user-select:none}
 .sub{text-align:center;color:#ffd700;margin:0}
-#feedWrap{margin-top:155px;height:calc(100vh - 155px);overflow:hidden}
-#feed{animation:up 40s linear infinite;padding:16px}
-#feedWrap:hover #feed{animation-play-state:paused}
-@keyframes up{from{transform:translateY(50vh)}to{transform:translateY(-100%)}}
+#feedWrap{margin-top:155px;height:calc(100vh - 155px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#feed{padding:16px}
 .post{background:#0b2a6b;border:1px solid #ffd700;border-radius:14px;padding:16px;margin:0 auto 16px;max-width:700px}
 .post img{width:100%;border-radius:10px}
 .post a{color:#ffd700}
