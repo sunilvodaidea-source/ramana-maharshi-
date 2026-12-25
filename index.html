@@ -287,8 +287,9 @@ function previewPhoto() {
   else img.style.display = "none";
 }
 
-function sendPost() {
+async function sendPost() {
   const t = document.querySelector('input[name="photoType"]:checked').value;
+
   const finish = async (photo, link) => {
     const payload = {
       id: Date.now(),
@@ -298,31 +299,46 @@ function sendPost() {
       photo,
       link,
     };
-    const res = await fetch(`${WORKER_BASE}/api/posts`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok || !out.ok) return alert("D1 Post save failed");
 
-    currentPage = payload.page;
-    $("title").value = ""; $("text").value = ""; $("photo").value = "";
-    $("megaLink").value = ""; $("cloudLink").value = ""; $("preview").style.display = "none";
-    $("admin").style.display = "none";
-    await syncFromD1();
-    alert("Post D1 ನಲ್ಲಿ ಸೇವ್ ಆಯ್ತು");
+    try {
+      const res = await adminFetch("/api/posts", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || out.ok === false) {
+        alert(out.error || "D1 Post save failed");
+        return;
+      }
+
+      currentPage = payload.page;
+      $("title").value = "";
+      $("text").value = "";
+      $("photo").value = "";
+      $("megaLink").value = "";
+      $("cloudLink").value = "";
+      $("preview").style.display = "none";
+      $("admin").style.display = "none";
+      await syncFromD1();
+      alert("Post D1 ನಲ್ಲಿ ಸೇವ್ ಆಯ್ತು");
+    } catch (err) {
+      alert(err.message || "Admin auth error");
+    }
   };
 
   if (t === "computer" && $("photo").files[0]) {
     const r = new FileReader();
-    r.onload = () => finish(r.result, "");
+    r.onload = () => {
+      void finish(r.result, "");
+    };
     r.readAsDataURL($("photo").files[0]);
   } else if (t === "mega") {
-    finish($("megaLink").value.trim(), $("megaLink").value.trim());
+    await finish($("megaLink").value.trim(), $("megaLink").value.trim());
   } else if (t === "cloud") {
-    finish($("cloudLink").value.trim(), $("cloudLink").value.trim());
-  } else finish("", "");
+    await finish($("cloudLink").value.trim(), $("cloudLink").value.trim());
+  } else {
+    await finish("", "");
+  }
 }
 
 async function addPage() {
