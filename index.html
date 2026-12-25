@@ -22,7 +22,7 @@
 <script src="/ramana-posts.js"></script>
 <script>
 'use strict';
-const firebaseConfig={apiKey:'AIzaSyBsHc-KypMv0uOghhy71hBotZD6dZjqtog',authDomain:'sri-ramana-kannada-website.firebaseapp.com',projectId:'sri-ramana-kannada-website',storageBucket:'sri-ramana-kannada-website.firebasestorage.app',messagingSenderId:'200509926521',appId:'1:200509926521:web:920cbeb9eecd0ba65a78a8'};
+const firebaseConfig={apiKey:"AIzaSyDFHnp6qxUkTHVyHkN6VE_PTWQneC4iIcs",authDomain: "ramana-maharshi.firebaseapp.com", projectId: "ramana-maharshi",storageBucket: "ramana-maharshi.firebasestorage.app",messagingSenderId: "527849367224", appId: "1:527849367224:web:ebbeff4ad8c04a626b764d",};
 let db=null,auth=null;
 try{if(window.firebase){if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);db=firebase.firestore();auth=firebase.auth();}}catch(e){console.error('Firebase initialization:',e)}
 const $=id=>document.getElementById(id);
