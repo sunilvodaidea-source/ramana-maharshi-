@@ -113,20 +113,60 @@ function recordPhotoLocal(status, detail = "") {
   localStorage.setItem(PHOTO_LOG_KEY, JSON.stringify(logs));
 }
 
-async function sendPhotoHealthD1(status, detail = "") {
-  recordPhotoLocal(status, detail);
-  try {
-    const res = await fetch(`${WORKER_BASE}/api/photo-health`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ status, detail, ts: Date.now() }),
-    });
-    return await res.json();
-  } catch (err) {
-    return { ok: false, error: err?.message || String(err) };
+async function sendPost() {
+  const t = document.querySelector('input[name="photoType"]:checked').value;
+
+  const finish = async (photo, link) => {
+    const payload = {
+      id: Date.now(),
+      page: $("postPage").value,
+      title: $("title").value,
+      text: $("text").value,
+      photo,
+      link,
+    };
+
+    try {
+      const res = await adminFetch("/api/posts", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || out.ok === false) {
+        alert(out.error || "D1 Post save failed");
+        return;
+      }
+
+      currentPage = payload.page;
+      $("title").value = "";
+      $("text").value = "";
+      $("photo").value = "";
+      $("megaLink").value = "";
+      $("cloudLink").value = "";
+      $("preview").style.display = "none";
+      $("admin").style.display = "none";
+      await syncFromD1();
+      alert("Post D1 ನಲ್ಲಿ ಸೇವ್ ಆಯ್ತು");
+    } catch (err) {
+      alert(err.message || "Admin auth error");
+    }
+  };
+
+  if (t === "computer" && $("photo").files[0]) {
+    const r = new FileReader();
+    r.onload = () => { void finish(r.result, ""); };
+    r.readAsDataURL($("photo").files[0]);
+  } else if (t === "mega") {
+    const megaUrl = $("megaLink").value.trim();
+    await finish("", megaUrl);
+  } else if (t === "cloud") {
+    const cloudUrl = $("cloudLink").value.trim();
+    await finish(isDirectImageUrl(cloudUrl) ? cloudUrl : "", cloudUrl);
+  } else {
+    await finish("", "");
   }
 }
-
+window.sendPost = sendPost;
 async function checkPhotoLast6HoursD1() {
   const res = await fetch(`${WORKER_BASE}/api/photo-health/6h`);
   const data = await res.json();
