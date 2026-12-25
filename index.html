@@ -156,14 +156,51 @@ async function sendPost() {
     const r = new FileReader();
     r.onload = () => { void finish(r.result, ""); };
     r.readAsDataURL($("photo").files[0]);
-  } else if (t === "mega") {
-    const megaUrl = $("megaLink").value.trim();
-    await finish("", megaUrl);
-  } else if (t === "cloud") {
-    const cloudUrl = $("cloudLink").value.trim();
-    await finish(isDirectImageUrl(cloudUrl) ? cloudUrl : "", cloudUrl);
+ function photoOption() {
+  const t = document.querySelector('input[name="photoType"]:checked').value;
+  $("computerBox").style.display = t === "computer" ? "block" : "none";
+  $("megaBox").style.display = t === "mega" ? "block" : "none";
+  $("cloudBox").style.display = t === "cloud" ? "block" : "none";
+  previewPhoto();
+}
+
+function isDirectImageUrl(url) {
+  return /^https?:\/\/.+/i.test(url) && !/mega\.(nz|co\.nz)/i.test(url);
+}
+
+function previewPhoto() {
+  const t = document.querySelector('input[name="photoType"]:checked').value;
+  const img = $("preview");
+  if (t === "computer" && $("photo").files[0]) {
+    img.src = URL.createObjectURL($("photo").files[0]);
+    img.style.display = "block";
+  } else if (t === "cloud" && isDirectImageUrl($("cloudLink").value.trim())) {
+    img.src = $("cloudLink").value.trim();
+    img.style.display = "block";
   } else {
-    await finish("", "");
+    img.removeAttribute("src");
+    img.style.display = "none";
+  }
+}
+
+async function addPage() {
+  const name = $("pageName").value.trim();
+  if (!name) return;
+  try {
+    const res = await adminFetch("/api/pages", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || out.ok === false) {
+      alert(out.error || "Page create failed");
+      return;
+    }
+    currentPage = name;
+    $("pageName").value = "";
+    await syncFromD1();
+  } catch (err) {
+    alert(err.message || "Admin auth error");
   }
 }
 window.sendPost = sendPost;
