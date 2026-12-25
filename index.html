@@ -198,19 +198,51 @@ async function loginAdmin(key) {
   return data.token;
 }
 
-async function adminFetch(path, options = {}) {
-  const token = getAdminToken();
-  if (!token) throw new Error("ಮೊದಲು Admin ಲಾಗಿನ್ ಮಾಡಿ");
+async function deletePost(id) {
+  try {
+    const res = await adminFetch(`/api/posts/${id}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      return alert(data.error || "Delete failed");
+    }
+    await syncFromD1();
+  } catch (err) {
+    alert(err.message || "Admin auth error");
+  }
+}
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      ...(options.headers || {}),
-    },
-  });
+async function deletePhoto(id) {
+  try {
+    const res = await adminFetch(`/api/posts/${id}/photo`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      return alert(data.error || "Photo delete failed");
+    }
+    await syncFromD1();
+  } catch (err) {
+    alert(err.message || "Admin auth error");
+  }
+}
 
+async function addPage() {
+  const name = $("pageName").value.trim();
+  if (!name) return;
+  try {
+    const res = await adminFetch("/api/pages", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      return alert(data.error || "Page create failed");
+    }
+    currentPage = name;
+    $("pageName").value = "";
+    await syncFromD1();
+  } catch (err) {
+    alert(err.message || "Admin auth error");
+  }
+}
   if (res.status === 401) {
     setAdminToken("");
     throw new Error("Admin session ಮುಗಿದಿದೆ; ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ");
