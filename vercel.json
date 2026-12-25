@@ -1,4 +1,30 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/posts.js",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "index.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "ramana-posts.js",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/posts",
+      "dest": "/api/posts.js"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/",
+      "dest": "/index.html"
+    }
+  ]
 }
