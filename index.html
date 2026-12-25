@@ -68,8 +68,14 @@ async function exitEdit(){if(!isEditing())return;try{await saveAll()}finally{for
 async function autoLock(){if(!isEditing())return;try{await saveAll()}finally{forceNormalView()}}
 async function saveSheet(){if(!isEditing())return;localStorage.setItem('sheet-text-'+currentSheet,$('sheet-text').innerHTML);localStorage.setItem('sheet-title-'+currentSheet,$('sheet-title').textContent);$('sheet-msg').textContent='Saved'}
 function focusTyping(){if(currentSheet==='nimma'&&$('full-page').style.display!=='block'){document.querySelector('.post-text:last-of-type')?.focus()}else if(currentSheet!=='samparka')$('sheet-text').focus()}
-function updateGmail(){const m=$('mailInput').value.trim();$('gmailLink').href='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(m)+'&su=Guest%20House%20Booking'+'&su=Guest%20House%20Booking')}
-function deleteContact(){if(isEditing()&&confirm('Contact ಅಳಿಸಬೇಕೇ?')){$('contact-block').innerHTML='<p>Contact Box Removed.</p>';saveSheet()}}
+function updateGmail() {
+  const m = $('mailInput').value.trim();
+  $('gmailLink').href =
+    'https://mail.google.com/mail/?view=cm&fs=1&to=' +
+    encodeURIComponent(m) +
+    '&su=Guest%20House%20Booking';
+}
+  function deleteContact(){if(isEditing()&&confirm('Contact ಅಳಿಸಬೇಕೇ?')){$('contact-block').innerHTML='<p>Contact Box Removed.</p>';saveSheet()}}
 async function loadMegaPhoto(link, img, quiet = true) {
   if (!link || !img) return false;
   const trimmed = link.trim();
