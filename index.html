@@ -1,395 +1,135 @@
 <!DOCTYPE html>
-<html lang="kn">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
-<title>ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#061a4d;color:#fff}
-header{position:fixed;top:0;left:0;right:0;background:#061a4d;z-index:10;padding:8px 12px;border-bottom:2px solid #ffd700}
-h1{text-align:center;margin:4px 0 2px;font-size:24px;cursor:pointer;user-select:none}
-.sub{text-align:center;color:#ffd700;margin:0;font-size:13px}
-#feedWrap{margin-top:68px;height:calc(100vh - 68px);overflow-y:auto;-webkit-overflow-scrolling:touch}
-#feed{padding:12px}
-.post{background:#0b2a6b;border:1px solid #ffd700;border-radius:14px;padding:16px;margin:0 auto 16px;max-width:700px}
-.post img{width:100%;border-radius:10px}
-.post a{color:#ffd700}
-button{background:#ffd700;border:0;border-radius:20px;padding:9px 18px;font-weight:bold;cursor:pointer;margin:4px}
-input,textarea,select{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #ccc;font-size:16px}
-#admin{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:20;padding:16px;overflow:auto}
-.box{background:#fff;color:#000;max-width:620px;margin:auto;padding:20px;border-radius:14px}
-.photoBox{border:1px solid #ccc;border-radius:10px;padding:10px;margin:8px 0}
-.photoBox label{display:block;margin:6px 0;cursor:pointer}
-#preview{width:100%;border-radius:10px;display:none;margin-top:8px}
-</style>
-</head>
-<body>
-<header>
-<h1 ondblclick="openAdmin()">ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ</h1>
-<p class="sub">ಸಂಪಾದಕರು, ವೆಬ್ ಪೇಜ್ ಸಂಪಾದಕರು : ಚಿನ್ವತ (ಸುನಿಲ್)</p>
-</header>
-
-<div id="feedWrap"><div id="feed"></div></div>
-
-<div id="admin"><div class="box">
-<h2>Admin</h2>
-<div id="loginBox">
-<input id="pwd" type="password" placeholder="Admin Key ಹಾಕಿ">
-<button onclick="login()">Login</button>
-</div>
-
-<div id="panel" style="display:none">
-<h3>New Post</h3>
-<select id="postPage"></select>
-<input id="title" placeholder="Post title">
-<textarea id="text" rows="5" placeholder="Post ಬರಹ"></textarea>
-
-<div class="photoBox">
-<b>Photo Select</b>
-<label><input type="radio" name="photoType" value="computer" checked onchange="photoOption()"> 💻 Computer</label>
-<label><input type="radio" name="photoType" value="mega" onchange="photoOption()"> 🔗 MegaLink</label>
-<label><input type="radio" name="photoType" value="cloud" onchange="photoOption()"> ☁️ Cloud</label>
-
-<div id="computerBox"><input id="photo" type="file" accept="image/*" onchange="previewPhoto()"></div>
-<div id="megaBox" style="display:none"><input id="megaLink" placeholder="Mega photo link paste ಮಾಡಿ" oninput="previewPhoto()"></div>
-<div id="cloudBox" style="display:none"><input id="cloudLink" placeholder="Cloud photo link paste ಮಾಡಿ" oninput="previewPhoto()"></div>
-<img id="preview">
-</div>
-
-<button onclick="sendPost()">Send Post</button>
-
-<h3>Add Page</h3>
-<input id="pageName" placeholder="ಹೊಸ page ಹೆಸರು">
-<button onclick="addPage()">Page Create</button>
-
-<h3>Delete</h3>
-<div id="delList"></div>
-<button onclick="logout()">Logout</button>
-</div>
-<br><button onclick="admin.style.display='none'">Close</button>
-</div></div>
-
+<html lang="kn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ — ನಿಮ್ಮ ಬರಹ</title><link rel="icon" href="data:,">
+<style>:root{--bg:#17110d;--card:#241a14;--gold:#f5d67a;--text:#f7efe2;--muted:#c9b99e;--border:#665333}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,'Noto Sans Kannada',sans-serif}header{position:sticky;top:0;z-index:20;background:#17110df5;padding:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border)}.nav-group,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,input{font:inherit}button{cursor:pointer;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);padding:7px 12px}button:hover{border-color:var(--gold)}button:focus-visible{outline:2px solid var(--gold)}.gold{background:var(--gold);color:#1b130b;font-weight:700}main{max-width:920px;margin:auto;padding:18px 14px 90px}.card{border:1px solid var(--border);background:var(--card);border-radius:13px;padding:16px;margin-bottom:15px}.top{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.corner{width:110px;height:110px;border:1px solid var(--border);border-radius:10px;display:grid;place-items:center;overflow:hidden;position:relative;cursor:pointer}.corner img{width:100%;height:100%;object-fit:cover;display:none}.corner button{position:absolute;right:0;top:0}.post-img{width:100%;max-height:420px;object-fit:contain;border-radius:9px;display:none}.post-text,#sheet-text{padding:12px;min-height:85px;background:#160f0b;border-radius:9px;outline:none;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}.date,small,.muted{color:var(--muted)}.comment{padding:7px;margin:5px 0;background:#30241c;border-radius:7px}.comment-input{flex:1;min-width:150px;padding:8px;background:#140e0a;color:white;border:1px solid var(--border);border-radius:7px}#edit-bar{display:none;padding:10px;background:#332414;gap:8px;flex-wrap:wrap}#float-save{display:none;position:fixed;bottom:16px;right:16px;z-index:50}#full-page{display:none;position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:18px}#sheet-photo{max-width:100%;max-height:360px;display:none}#contact-block{display:none}.admin-only{display:none!important}body.editing .admin-only{display:inline-block!important}body.editing #edit-bar{display:flex}body.editing #float-save{display:block}h1,h2{color:var(--gold)}[contenteditable=true]:focus{outline:1px solid var(--gold)}.liked{color:#ff9baa}#status{color:var(--gold);font-size:13px}
+.post-text,#sheet-text{background-color:#160f0b!important;color:#f7efe2!important}
+.post-text *,#sheet-text *{background-color:transparent!important;color:#f7efe2!important}
+/* Mobile-only layout adjustments */
+.mobile-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 14px}
+.mobile-header button{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:600px){body{font-size:15px}main{width:100%;padding:10px 8px 75px}.card{padding:12px;margin-bottom:12px}.top{gap:12px}.corner{width:100px;height:100px;flex-shrink:0}h1{font-size:21px;line-height:1.5;overflow-wrap:anywhere}h2{font-size:19px}.post-text,#sheet-text{font-size:16px;overflow-wrap:anywhere}.row{gap:6px}.row button{font-size:13px;padding:7px 9px}.post-img{max-width:100%;height:auto}#full-page{padding:12px 8px}.comment-input{min-width:0;width:100%}#edit-bar{padding:8px}#float-save{right:10px;bottom:10px}}
+@media(max-width:360px){.mobile-header{justify-content:center}.mobile-header button{font-size:13px;padding:7px 9px}h1{font-size:19px}}
+</style></head><body>
+<header class="mobile-header"><button class="gold" onclick="openBaraha()">ಚಿನ್ವತ (ಸುನಿಲ್)</button><button onclick="googleLogin()" id="loginBtn">Google Login</button></header>
+<div id="edit-bar"><span>Edit Mode: <strong id="idle-info">15:00</strong></span><button onclick="focusTyping()">✍️ ಟೈಪ್</button><button onclick="addMegaLink()">🔗 Sheet Mega</button><button onclick="pickSheetPhoto()">Upload Sheet Photo</button><button onclick="deleteSheetPhoto()">Delete Sheet Photo</button><button onclick="deleteContact()">Delete Contact</button><button onclick="saveAll()">Save All</button><button onclick="exitEdit()">Exit Edit</button></div>
+<button class="gold" id="float-save" onclick="saveAll()">💾 Save All</button>
+<main id="home"><section class="card top"><div class="corner" onclick="pickCornerPhoto()"><img id="cornerPhoto" alt="Corner photo"><span id="cornerPhotoEmpty">ಫೋಟೋ</span><button class="admin-only" onclick="event.stopPropagation();deleteCornerPhoto()">✕</button></div><div><h1 id="site-title" data-edit="true">ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ — ನಿಮ್ಮ ಬರಹ</h1><p id="nimma-baraha" class="muted">Redis + Firestore ಸಿಂಕ್ ಆಗಿರುವ ಏಕ-ಪುಟ ಬರಹ ವೇದಿಕೆ.</p><small id="status" aria-live="polite"></small></div></section><button class="gold admin-only" onclick="addPost()">+ ಹೊಸ ಪೋಸ್ಟ್</button><div id="posts-area"></div><button class="gold admin-only" onclick="addPost()">+ ಹೊಸ ಪೋಸ್ಟ್</button></main>
+<section id="full-page"><div class="row"><button onclick="goBack()">← ಹಿಂದಕ್ಕೆ</button><h2 id="sheet-title" data-edit="true"></h2><button class="gold admin-only" onclick="saveSheet()">Save</button><span id="sheet-msg" aria-live="polite"></span></div><div class="card"><span id="sheet-photo-empty">ಫೋಟೋ ಇಲ್ಲ</span><img id="sheet-photo" alt="Sheet photo"><div class="row"><button class="admin-only" onclick="pickSheetPhoto()">Upload Photo</button><button class="admin-only" onclick="addMegaLink()">🔗 Mega Link</button><button class="admin-only" onclick="deleteSheetPhoto()">Delete Photo</button></div></div><button onclick="focusTyping()">✍️ ಬರೆಯಲು ಪ್ರಾರಂಭಿಸಿ</button><div id="sheet-text" class="card"></div><div id="contact-block" class="card"><p>Email: <input id="mailInput" value="sunilvodaidea@gmail.com" onchange="updateGmail()"></p><a id="gmailLink" target="_blank" rel="noopener">Gmail ತೆರೆಯಿರಿ</a></div></section>
+<input type="file" id="cornerFileInput" accept="image/*" hidden><input type="file" id="sheetFileInput" accept="image/*" hidden><input type="file" id="postFileInput" accept="image/*" hidden>
+<script src="https://unpkg.com/megajs@1.3.10/dist/main.browser-umd.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/ramana-posts.js"></script>
 <script>
-const WORKER_BASE = "https://ramana.sunilvodaidea.workers.dev";
-const API_BASE = WORKER_BASE;
-const ADMIN_TOKEN_KEY = "ramana_admin_token";
-const PHOTO_LOG_KEY = "ny_corner_photo_history";
-const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
-
-let pages = ["ಮುಖಪುಟ"];
-let posts = [];
-let currentPage = "ಮುಖಪುಟ";
-
-const $ = id => document.getElementById(id);
-const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-
-function getAdminToken() {
-  return sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
-}
-
-function setAdminToken(token) {
-  if (token) {
-    sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
-    sessionStorage.setItem("logged", "1");
-  } else {
-    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
-    sessionStorage.removeItem("logged");
+'use strict';
+const firebaseConfig={apiKey:'AIzaSyBsHc-KypMv0uOghhy71hBotZD6dZjqtog',authDomain:'sri-ramana-kannada-website.firebaseapp.com',projectId:'sri-ramana-kannada-website',storageBucket:'sri-ramana-kannada-website.firebasestorage.app',messagingSenderId:'200509926521',appId:'1:200509926521:web:920cbeb9eecd0ba65a78a8'};
+let db=null,auth=null;
+try{if(window.firebase){if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);db=firebase.firestore();auth=firebase.auth();}}catch(e){console.error('Firebase initialization:',e)}
+const $=id=>document.getElementById(id);
+const titles={nimma:'ನಿಮ್ಮ ಪೋಸ್ಟ್',bodhane:'ನಿಮ್ಮ ಬರಹ / ಪೋಸ್ಟ್ / ಫೋಟೋಸ್',jeevana:'ಜೀವನಚರಿತ್ರೆ',grantha:'ನೀವು ಓದಿದ ಪುಸ್ತಕ / ಗ್ರಂಥಗಳು',chitra:'ಚಿತ್ರಗಳು',video:'ವೀಡಿಯೋ ವೀಕ್ಷಿಸಿ',samparka:'ಸಂಪರ್ಕ'};
+const MY_MEGA_LINK='https://mega.nz/file/ZN5lCJgY#eM6IveDU5eStXWTSr_Pc2xGfIxzGk_bVujXOEJHW2y0';
+let currentSheet='nimma',cachedPosts=[],currentPostIdx=-1,passTimer=null,passInterval=null,passEnd=0,activePostAudioIndex=-1,adminUid=null;
+let megaQueue=Promise.resolve();
+const enqueueMega=fn=>{const run=megaQueue.then(fn,fn);megaQueue=run.catch(()=>{});return run;};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isEditing=()=>document.body.classList.contains('editing');
+const isBadImage=s=>typeof s!=='string'||!s.trim()||s.startsWith('blob:')||s.includes('[STRIPPED]');
+const sanitizePosts=list=>(Array.isArray(list)?list:[]).map(p=>({...p,img:isBadImage(p.img)?'':p.img,megaLink:typeof p.megaLink==='string'?p.megaLink:'',text:typeof p.text==='string'?p.text:'',comments:Array.isArray(p.comments)?p.comments:[],likes:Number(p.likes)||0,liked:!!p.liked,dt:p.dt||new Date().toISOString()}));
+const getPosts=()=>cachedPosts;
+function setPosts(posts){cachedPosts=sanitizePosts(posts);window.cachedPosts=cachedPosts;try{localStorage.setItem('posts',JSON.stringify(cachedPosts))}catch(e){console.warn('Local cache:',e)}}
+function status(s){$('status').textContent=s}
+async function mirrorFirestore(posts){if(!db)return;await db.collection('site').doc('nimma-posts').set({posts})}
+async function persistPosts(posts){setPosts(posts);if(typeof window.savePostsToRedis==='function'){await window.savePostsToRedis(cachedPosts)}else{status('Redis save function ಲಭ್ಯವಿಲ್ಲ');throw Error('Redis save function unavailable')}try{await mirrorFirestore(cachedPosts)}catch(e){console.warn('Firestore mirror:',e)}status('ಪೋಸ್ಟ್ ಉಳಿಸಲಾಗಿದೆ')}
+async function savePostsDirect(posts){try{await persistPosts(posts)}catch(e){console.error('Post save:',e);status('ಪೋಸ್ಟ್ server ಗೆ ಉಳಿದಿಲ್ಲ: '+e.message)}}
+async function savePosts(){const posts=getPosts();document.querySelectorAll('#posts-area .post-text').forEach(el=>{const i=Number(el.dataset.index);if(posts[i])posts[i].text=el.innerHTML});await persistPosts(posts)}
+async function loadPostsFromFirebase(){let loaded=false;if(typeof window.loadPostsFromRedis==='function'){try{const posts=await window.loadPostsFromRedis();if(Array.isArray(posts)){setPosts(posts);loaded=true;status('Redis ನಿಂದ ಲೋಡ್ ಆಯಿತು')}}catch(e){console.warn('Redis load:',e)}}if(!loaded&&db){try{const doc=await db.collection('site').doc('nimma-posts').get();if(doc.exists&&Array.isArray(doc.data().posts)){setPosts(doc.data().posts);loaded=true;status('Firestore ನಿಂದ ಲೋಡ್ ಆಯಿತು')}}catch(e){console.warn('Firestore load:',e)}}if(!loaded){try{setPosts(JSON.parse(localStorage.getItem('posts')||'[]'));status('Local cache ತೋರಿಸಲಾಗುತ್ತಿದೆ')}catch(e){setPosts([])}}renderPosts()}
+const fmtDateTime=d=>{const x=new Date(d);return Number.isNaN(x.getTime())?'':x.toLocaleString('en-IN')};
+const getPostPlainText=h=>{const div=document.createElement('div');div.innerHTML=h||'';div.querySelectorAll('script,style').forEach(e=>e.remove());return div.textContent.trim()};
+function renderPosts(){const area=$('posts-area');area.replaceChildren();if(!cachedPosts.length){area.innerHTML='<p class="muted">ಇನ್ನೂ ಪೋಸ್ಟ್ಗಳಿಲ್ಲ.</p>';return}cachedPosts.forEach((p,i)=>{const div=document.createElement('article');div.className='card';div.innerHTML=`<img class="post-img" alt="Post photo"><div class="row"><button class="admin-only" onclick="pickPostPhoto(${i})">Upload Photo</button><button class="admin-only" onclick="addMegaLinkPost(${i})">🔗 Mega Link</button><button class="admin-only" onclick="deletePostPhoto(${i})">Delete Photo</button><button class="admin-only" onclick="deletePost(${i})">Delete Post</button></div><div class="post-text" data-index="${i}"></div><small>${esc(fmtDateTime(p.dt))}</small><div class="row"><button class="${p.liked?'liked':''}" onclick="toggleLike(${i})">${p.liked?'❤️ Liked':'♡ Like'}</button><span>${p.likes} Likes</span><button onclick="focusComment(${i})">💬 Comment (${p.comments.length})</button><button onclick="speakPost(${i})">🔊 ಬರಹ ಕೇಳಿ</button><button onclick="pausePostAudio()">⏸ Pause</button><button onclick="stopPostAudio()">⏹ Stop</button><small id="audio-status-${i}"></small></div><div class="comments"></div><div class="row"><input class="comment-input" id="comment-input-${i}" placeholder="Write a comment..."><button onclick="addComment(${i})">Post</button></div>`;const text=div.querySelector('.post-text');text.innerHTML=p.text;text.contentEditable=isEditing()?'true':'false';const img=div.querySelector('img');if(p.megaLink)loadMegaPhoto(p.megaLink,img);else if(p.img){img.src=p.img;img.style.display='block'}const comments=div.querySelector('.comments');p.comments.forEach(c=>{const item=document.createElement('div');item.className='comment';item.textContent=c.text;const sm=document.createElement('small');sm.textContent=' '+fmtDateTime(c.dt);item.appendChild(sm);comments.appendChild(item)});div.querySelector('.comment-input').addEventListener('keydown',e=>{if(e.key==='Enter')addComment(i)});area.appendChild(div)})}
+async function toggleLike(i){const p=cachedPosts[i];if(!p)return;p.liked=!p.liked;p.likes=Math.max(0,p.likes+(p.liked?1:-1));renderPosts();await savePostsDirect(cachedPosts)}
+function focusComment(i){$('comment-input-'+i)?.focus()}
+async function addComment(i){const el=$('comment-input-'+i),p=cachedPosts[i];if(!el||!p||!el.value.trim())return;p.comments.push({text:el.value.trim(),dt:new Date().toISOString()});renderPosts();await savePostsDirect(cachedPosts)}
+async function addPost(){if(!isEditing())return;cachedPosts.push({img:'',megaLink:'',text:'',dt:new Date().toISOString(),likes:0,liked:false,comments:[]});renderPosts();await savePostsDirect(cachedPosts)}
+async function deletePost(i){if(!isEditing()||!confirm('ಪೋಸ್ಟ್ ಅಳಿಸಬೇಕೇ?'))return;cachedPosts.splice(i,1);renderPosts();await savePostsDirect(cachedPosts)}
+function navGo(key){if(isEditing())return;if(key==='home')goHome();else openSheet(key)}
+function openSheet(key){if(!(key in titles))return;currentSheet=key;$('sheet-title').textContent=titles[key];$('full-page').style.display='block';$('contact-block').style.display=key==='samparka'?'block':'none';$('sheet-text').style.display=key==='samparka'?'none':'block';$('sheet-text').innerHTML=localStorage.getItem('sheet-text-'+key)||'';$('sheet-title').textContent=localStorage.getItem('sheet-title-'+key)||titles[key];$('sheet-text').contentEditable='false';$('sheet-title').contentEditable='false';loadSheetPhoto();updateGmail()}
+function closeSheet(){$('full-page').style.display='none'}
+function goBack(){if(!isEditing())closeSheet()}
+function goHome(){closeSheet();currentSheet='nimma';window.scrollTo({top:0,behavior:'smooth'})}
+function startPassTimer(){stopPassTimer();passEnd=Date.now()+900000;passInterval=setInterval(()=>{const s=Math.max(0,Math.ceil((passEnd-Date.now())/1000));$('idle-info').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s)autoLock()},1000);passTimer=setTimeout(autoLock,900000)}
+function stopPassTimer(){clearTimeout(passTimer);clearInterval(passInterval)}
+function resetPassTimerOnActivity(){if(isEditing())startPassTimer()}
+function enableEditMode(){if(!auth?.currentUser){alert('ಮೊದಲು Google Login ಮಾಡಿ');return}document.body.classList.add('editing');$('sheet-text').contentEditable='true';document.querySelectorAll('[data-edit]').forEach(el=>el.contentEditable='true');renderPosts();startPassTimer()}
+function forceNormalView(){document.body.classList.remove('editing');document.querySelectorAll('[data-edit]').forEach(el=>el.contentEditable='false');$('sheet-text').contentEditable='false';renderPosts();stopPassTimer()}
+async function openBaraha(){if(!auth?.currentUser){alert('ಮೊದಲು Google Login ಮಾಡಿ');return}enableEditMode()}
+async function googleLogin(){if(!auth){alert('Firebase Auth ಲೋಡ್ ಆಗಿಲ್ಲ');return}try{if(auth.currentUser){if(confirm('Google Logout ಮಾಡಬೇಕೇ?'))await auth.signOut();return}const provider=new firebase.auth.GoogleAuthProvider();await auth.signInWithPopup(provider)}catch(e){console.error('Login:',e);alert('Login Error: '+e.message)}}
+async function saveAll(){if(!isEditing())return;try{await savePosts();await saveSheet();localStorage.setItem('site-title',$('site-title').innerHTML);status('ಎಲ್ಲವೂ ಉಳಿಸಲಾಗಿದೆ')}catch(e){alert('Save error: '+e.message)}}
+async function exitEdit(){if(!isEditing())return;try{await saveAll()}finally{forceNormalView()}}
+async function autoLock(){if(!isEditing())return;try{await saveAll()}finally{forceNormalView()}}
+async function saveSheet(){if(!isEditing())return;localStorage.setItem('sheet-text-'+currentSheet,$('sheet-text').innerHTML);localStorage.setItem('sheet-title-'+currentSheet,$('sheet-title').textContent);$('sheet-msg').textContent='Saved'}
+function focusTyping(){if(currentSheet==='nimma'&&$('full-page').style.display!=='block'){document.querySelector('.post-text:last-of-type')?.focus()}else if(currentSheet!=='samparka')$('sheet-text').focus()}
+function updateGmail(){const m=$('mailInput').value.trim();$('gmailLink').href='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(m)+'&su=Guest%20House%20Booking'+'&su=Guest%20House%20Booking')}
+function deleteContact(){if(isEditing()&&confirm('Contact ಅಳಿಸಬೇಕೇ?')){$('contact-block').innerHTML='<p>Contact Box Removed.</p>';saveSheet()}}
+async function loadMegaPhoto(link, img, quiet = true) {
+  if (!link || !img) return false;
+  const trimmed = link.trim();
+  if (img.dataset.megaSrc === trimmed && img.src && img.src.startsWith('blob:')) {
+    img.style.display = 'block';
+    return true;
   }
-}
-
-function isAdminLoggedIn() {
-  return Boolean(getAdminToken());
-}
-
-function recordPhotoLocal(status, detail = "") {
-  const now = Date.now();
-  const logs = JSON.parse(localStorage.getItem(PHOTO_LOG_KEY) || "[]")
-    .filter((entry) => now - entry.ts <= SIX_HOURS_MS);
-  logs.push({ ts: now, time: new Date(now).toLocaleTimeString("kn-IN"), status, detail });
-  localStorage.setItem(PHOTO_LOG_KEY, JSON.stringify(logs));
-}
-
-async function sendPhotoHealthD1(status, detail = "") {
-  recordPhotoLocal(status, detail);
-  try {
-    await fetch(`${WORKER_BASE}/api/photo-health`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ status, detail }),
-    });
-  } catch (_) {}
-}
-
-async function sendPost() {
-  const t = document.querySelector('input[name="photoType"]:checked').value;
-
-  const finish = async (photo, link) => {
-    const payload = {
-      id: Date.now(),
-      page: $("postPage").value,
-      title: $("title").value,
-      text: $("text").value,
-      photo,
-      link,
-    };
-
-    try {
-      const res = await adminFetch("/api/posts", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok || out.ok === false) {
-        alert(out.error || "D1 Post save failed");
-        return;
+  return enqueueMega(async () => {
+    const lib = window.mega || window.megajs;
+    if (!lib?.File) {
+      if (!quiet) alert('MEGA library ಲಭ್ಯವಿಲ್ಲ');
+      return false;
+    }
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const file = lib.File.fromURL(trimmed);
+        await file.loadAttributes();
+        const data = await file.downloadBuffer();
+        const mime =
+          typeof file.type === 'string' && file.type.startsWith('image/')
+            ? file.type
+            : 'image/jpeg';
+        const url = URL.createObjectURL(new Blob([data], { type: mime }));
+        if (img.dataset.objectUrl) URL.revokeObjectURL(img.dataset.objectUrl);
+        img.dataset.objectUrl = url;
+        img.dataset.megaSrc = trimmed;
+        img.src = url;
+        img.style.display = 'block';
+        return true;
+      } catch (e) {
+        console.warn('MEGA attempt ' + attempt + ' failed:', e.message || e);
+        if (attempt < 3) await new Promise(r => setTimeout(r, attempt * 2500));
       }
-
-      currentPage = payload.page;
-      $("title").value = "";
-      $("text").value = "";
-      $("photo").value = "";
-      $("megaLink").value = "";
-      $("cloudLink").value = "";
-      $("preview").style.display = "none";
-      $("admin").style.display = "none";
-      await syncFromD1();
-      alert("Post D1 ನಲ್ಲಿ ಸೇವ್ ಆಯ್ತು");
-    } catch (err) {
-      alert(err.message || "Admin auth error");
     }
-  };
-
-  if (t === "computer" && $("photo").files[0]) {
-    const r = new FileReader();
-    r.onload = () => { void finish(r.result, ""); };
-    r.readAsDataURL($("photo").files[0]);
-    return;
-  }
-  if (t === "mega") {
-    await finish("", $("megaLink").value.trim());
-    return;
-  }
-  if (t === "cloud") {
-    const link = $("cloudLink").value.trim();
-    await finish(isDirectImageUrl(link) ? link : "", link);
-    return;
-  }
-  await finish("", "");
-}
-
-function photoOption() {
-  const t = document.querySelector('input[name="photoType"]:checked').value;
-  $("computerBox").style.display = t === "computer" ? "block" : "none";
-  $("megaBox").style.display = t === "mega" ? "block" : "none";
-  $("cloudBox").style.display = t === "cloud" ? "block" : "none";
-  previewPhoto();
-}
-
-function isDirectImageUrl(url) {
-  return /^https?:\/\/.+/i.test(url) && !/mega\.(nz|co\.nz)/i.test(url);
-}
-
-function previewPhoto() {
-  const t = document.querySelector('input[name="photoType"]:checked').value;
-  const img = $("preview");
-  if (t === "computer" && $("photo").files[0]) {
-    img.src = URL.createObjectURL($("photo").files[0]);
-    img.style.display = "block";
-  } else if (t === "cloud" && isDirectImageUrl($("cloudLink").value.trim())) {
-    img.src = $("cloudLink").value.trim();
-    img.style.display = "block";
-  } else {
-    img.removeAttribute("src");
-    img.style.display = "none";
-  }
-}
-
-async function addPage() {
-  const name = $("pageName").value.trim();
-  if (!name) return;
-  try {
-    const res = await adminFetch("/api/pages", {
-      method: "POST",
-      body: JSON.stringify({ name }),
-    });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok || out.ok === false) {
-      alert(out.error || "Page create failed");
-      return;
-    }
-    currentPage = name;
-    $("pageName").value = "";
-    await syncFromD1();
-  } catch (err) {
-    alert(err.message || "Admin auth error");
-  }
-}
-window.sendPost = sendPost;
-
-async function checkPhotoLast6HoursD1() {
-  const res = await fetch(`${WORKER_BASE}/api/photo-health/6h`);
-  const data = await res.json();
-  console.log("D1 Last 6h:", {
-    verdict: data.verdict,
-    total: data.totalChecks,
-    ok: data.okCount,
-    breaks: data.breakCount,
+    if (!quiet) alert('MEGA ಫೋಟೋ ಲೋಡ್ ಆಗಲಿಲ್ಲ (403 / Connection Reset).');
+    return false;
   });
-  console.table(data.logs || []);
-  return data;
 }
-
-window.sendPhotoHealthD1 = sendPhotoHealthD1;
-window.checkPhotoLast6HoursD1 = checkPhotoLast6HoursD1;
-
-function onPostPhotoLoad(id) {
-  sendPhotoHealthD1("OK", `post-${id}`);
-}
-function onPostPhotoError(img, id) {
-  img.style.display = "none";
-  sendPhotoHealthD1("BREAK", `post-${id}: ${img.src.slice(0, 80)}`);
-}
-
-async function syncFromD1() {
-  try {
-    const res = await fetch(`${WORKER_BASE}/api/state`);
-    const data = await res.json();
-    if (data.ok) {
-      const cleanedPages = (data.pages || []).filter(p => String(p || "").trim());
-      pages = cleanedPages.length ? cleanedPages : pages;
-      if (!pages.includes(currentPage)) currentPage = pages[0];
-      posts = data.posts || [];
-      localStorage.setItem("pages", JSON.stringify(pages));
-      localStorage.setItem("posts", JSON.stringify(posts));
-      render();
-    }
-  } catch (err) {
-    pages = JSON.parse(localStorage.getItem("pages") || JSON.stringify(pages));
-    posts = JSON.parse(localStorage.getItem("posts") || "[]");
-    render();
-  }
-}
-
-function render() {
-  $("postPage").innerHTML = pages.map(p => `<option ${p === currentPage ? 'selected' : ''}>${esc(p)}</option>`).join("");
-
-  const list = posts.slice(0, 1);
-  $("feed").innerHTML = list.length ? list.map(p => `
-    <div class="post"><h2>${esc(p.title)}</h2>
-    ${p.photo ? `<img src="${esc(p.photo)}" onload="onPostPhotoLoad(${p.id})" onerror="onPostPhotoError(this,${p.id})">` : ""}
-    ${p.link ? `<p><a href="${esc(p.link)}" target="_blank">Photo Link Open ಮಾಡಿ</a></p>` : ""}
-    <p>${esc(p.text)}</p>
-    <button onclick="likePost(${p.id})">❤️ Like (${p.likes || 0})</button>
-    <input id="name${p.id}" placeholder="ನಿಮ್ಮ ಹೆಸರು">
-    <input id="comment${p.id}" placeholder="Comment">
-    <button onclick="addComment(${p.id})">Comment</button>
-    ${(p.comments || []).map(c => `<p>💬 <b>${esc(c.name)}</b>: ${esc(c.text)}</p>`).join("")}
-    </div>`).join("") : `<div class="post">${esc(currentPage)} page ನಲ್ಲಿ post ಇಲ್ಲ</div>`;
-
-  $("delList").innerHTML = posts.map(p => `<p>${esc(p.title)}
-    <button onclick="deletePost(${p.id})">Delete Post</button>
-    <button onclick="deletePhoto(${p.id})">Delete Photo</button></p>`).join("");
-}
-
-async function loginAdmin(key) {
-  const res = await fetch(`${API_BASE}/api/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.ok || !data.token) {
-    throw new Error(data.error || "ತಪ್ಪಾದ Admin Key");
-  }
-  setAdminToken(data.token);
-  return data.token;
-}
-
-async function adminFetch(path, options = {}) {
-  const token = getAdminToken();
-  if (!token) throw new Error("ಮೊದಲು Admin ಲಾಗಿನ್ ಮಾಡಿ");
-
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      ...(options.headers || {}),
-    },
-  });
-
-  if (res.status === 401) {
-    setAdminToken("");
-    openAdmin();
-    throw new Error("Admin session ಮುಗಿದಿದೆ; ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ");
-  }
-  return res;
-}
-
-function openAdmin() {
-  const authed = isAdminLoggedIn();
-  $("admin").style.display = "block";
-  $("loginBox").style.display = authed ? "none" : "block";
-  $("panel").style.display = authed ? "block" : "none";
-}
-
-async function login() {
-  const key = $("pwd").value.trim();
-  if (!key) {
-    alert("Admin Key ಹಾಕಿ");
-    return;
-  }
-
-  try {
-    await loginAdmin(key);
-    $("pwd").value = "";
-    openAdmin();
-  } catch (err) {
-    alert(err.message || "Admin Key ತಪ್ಪು");
-  }
-}
-
-function logout() {
-  setAdminToken("");
-  openAdmin();
-}
-
-async function likePost(id) {
-  await fetch(`${WORKER_BASE}/api/posts/${id}/like`, { method: "POST" });
-  await syncFromD1();
-}
-
-async function addComment(id) {
-  const text = $("comment" + id).value.trim();
-  if (!text) return;
-  const name = $("name" + id).value || "ಅತಿಥಿ";
-  await fetch(`${WORKER_BASE}/api/posts/${id}/comments`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name, text }),
-  });
-  await syncFromD1();
-}
-
-async function adminAction(path, method, failMsg) {
-  try {
-    const res = await adminFetch(path, { method });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok || out.ok === false) {
-      alert(out.error || failMsg);
-      return;
-    }
-    await syncFromD1();
-  } catch (err) {
-    alert(err.message || "Admin auth error");
-  }
-}
-
-const deletePost = (id) => adminAction(`/api/posts/${id}`, "DELETE", "Delete failed");
-const deletePhoto = (id) => adminAction(`/api/posts/${id}/photo`, "DELETE", "Photo delete failed");
-
-syncFromD1();
-</script>
-</body>
-</html>
+  function pickCornerPhoto(){if(!isEditing())return;if(confirm('OK = Computer Photo; Cancel = MEGA Link'))$('cornerFileInput').click();else addMegaLinkCorner()}
+function loadCornerPhoto(){const link=localStorage.getItem('cornerMegaLink'),src=localStorage.getItem('cornerPhoto'),img=$('cornerPhoto');img.style.display='none';$('cornerPhotoEmpty').style.display='block';if(link){loadMegaPhoto(link,img);$('cornerPhotoEmpty').style.display='none'}else if(!isBadImage(src)){img.src=src;img.style.display='block';$('cornerPhotoEmpty').style.display='none'}}
+function deleteCornerPhoto(){if(!isEditing()||!confirm('Photo Delete?'))return;localStorage.removeItem('cornerMegaLink');localStorage.removeItem('cornerPhoto');loadCornerPhoto()}
+async function addMegaLinkCorner(){if(!isEditing())return;const link=prompt('Mega Link:',MY_MEGA_LINK);if(!link)return;if(await loadMegaPhoto(link,$('cornerPhoto'),false)){localStorage.setItem('cornerMegaLink',link);localStorage.removeItem('cornerPhoto');loadCornerPhoto()}}
+function loadSheetPhoto(){const img=$('sheet-photo'),link=localStorage.getItem('sheet-photo-mega-'+currentSheet),src=localStorage.getItem('sheet-photo-'+currentSheet);img.style.display='none';$('sheet-photo-empty').style.display='block';if(link){loadMegaPhoto(link,img);$('sheet-photo-empty').style.display='none'}else if(!isBadImage(src)){img.src=src;img.style.display='block';$('sheet-photo-empty').style.display='none'}}
+function pickSheetPhoto(){if(isEditing())$('sheetFileInput').click()}
+function deleteSheetPhoto(){if(!isEditing()||!confirm('Sheet Photo Delete?'))return;localStorage.removeItem('sheet-photo-'+currentSheet);localStorage.removeItem('sheet-photo-mega-'+currentSheet);loadSheetPhoto()}
+async function addMegaLink(){if(!isEditing())return;const link=prompt('Mega Link:',MY_MEGA_LINK);if(!link)return;if(await loadMegaPhoto(link,$('sheet-photo'),false)){localStorage.setItem('sheet-photo-mega-'+currentSheet,link);localStorage.removeItem('sheet-photo-'+currentSheet);$('sheet-photo-empty').style.display='none'}}
+function pickPostPhoto(i){if(!isEditing())return;currentPostIdx=i;$('postFileInput').click()}
+async function deletePostPhoto(i){if(!isEditing()||!confirm('Post Photo Delete?'))return;cachedPosts[i].img='';cachedPosts[i].megaLink='';renderPosts();await savePostsDirect(cachedPosts)}
+async function addMegaLinkPost(i){if(!isEditing())return;const link=prompt('Mega Link:',MY_MEGA_LINK);if(!link)return;if(!/^https:\/\/(www\.)?mega\.nz\/file\//i.test(link)){alert('MEGA file link ಬೇಕು');return}cachedPosts[i].megaLink=link;cachedPosts[i].img='';renderPosts();await savePostsDirect(cachedPosts)}
+function readFile(input,callback){const f=input.files?.[0];if(!f)return;const reader=new FileReader();reader.onload=()=>callback(String(reader.result));reader.readAsDataURL(f);input.value=''}
+$('cornerFileInput').addEventListener('change',e=>readFile(e.target,s=>{try{localStorage.setItem('cornerPhoto',s);localStorage.removeItem('cornerMegaLink');loadCornerPhoto()}catch(err){alert('Photo too large: '+err.message)}}));
+$('sheetFileInput').addEventListener('change',e=>readFile(e.target,s=>{try{localStorage.setItem('sheet-photo-'+currentSheet,s);localStorage.removeItem('sheet-photo-mega-'+currentSheet);loadSheetPhoto()}catch(err){alert('Photo too large: '+err.message)}}));
+$('postFileInput').addEventListener('change',e=>readFile(e.target,async s=>{if(currentPostIdx<0||!cachedPosts[currentPostIdx])return;cachedPosts[currentPostIdx].img=s;cachedPosts[currentPostIdx].megaLink='';renderPosts();await savePostsDirect(cachedPosts)}));
+function setPostAudioStatus(i,msg){const el=$('audio-status-'+i);if(el)el.textContent=msg}
+function speakPost(i){if(!('speechSynthesis'in window))return alert('Audio ಲಭ್ಯವಿಲ್ಲ');const p=cachedPosts[i];if(!p)return;const text=getPostPlainText(p.text);if(!text)return alert('ಬರಹ ಇಲ್ಲ');speechSynthesis.cancel();activePostAudioIndex=i;const u=new SpeechSynthesisUtterance(text);u.lang='kn-IN';u.rate=.9;u.onstart=()=>setPostAudioStatus(i,'ಓದುತ್ತಿದೆ');u.onend=()=>setPostAudioStatus(i,'ಮುಗಿದಿದೆ');speechSynthesis.speak(u)}
+function pausePostAudio(){if(!('speechSynthesis'in window))return;if(speechSynthesis.paused)speechSynthesis.resume();else speechSynthesis.pause()}
+function stopPostAudio(){if('speechSynthesis'in window)speechSynthesis.cancel();activePostAudioIndex=-1}
+Object.assign(window,{navGo,openSheet,closeSheet,goBack,goHome,openBaraha,googleLogin,saveAll,exitEdit,saveSheet,focusTyping,updateGmail,deleteContact,pickCornerPhoto,deleteCornerPhoto,addMegaLinkCorner,pickSheetPhoto,deleteSheetPhoto,addMegaLink,pickPostPhoto,deletePostPhoto,addMegaLinkPost,addPost,deletePost,toggleLike,focusComment,addComment,speakPost,pausePostAudio,stopPostAudio});
+if(auth){auth.onAuthStateChanged(u=>{$('loginBtn').textContent=u?'sunilvodaidea@gmail.com':'Google Login';adminUid=u?.uid||null;if(!u&&isEditing())forceNormalView()})}
+document.addEventListener('click',e=>{if(isEditing()&&e.isTrusted)resetPassTimerOnActivity()});
+$('site-title').innerHTML=localStorage.getItem('site-title')||$('site-title').innerHTML;
+loadCornerPhoto();updateGmail();loadPostsFromFirebase();
+</script></body></html>
