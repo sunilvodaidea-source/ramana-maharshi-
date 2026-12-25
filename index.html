@@ -281,57 +281,22 @@ function previewPhoto() {
   }
 }
 
-async function sendPost() {
+function isDirectImageUrl(url) {
+  return /^https?:\/\/.+/i.test(url) && !/mega\.(nz|co\.nz)/i.test(url);
+}
+
+function previewPhoto() {
   const t = document.querySelector('input[name="photoType"]:checked').value;
-
-  const finish = async (photo, link) => {
-    const payload = {
-      id: Date.now(),
-      page: $("postPage").value,
-      title: $("title").value,
-      text: $("text").value,
-      photo,
-      link,
-    };
-
-    try {
-      const res = await adminFetch("/api/posts", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok || out.ok === false) {
-        alert(out.error || "D1 Post save failed");
-        return;
-      }
-
-      currentPage = payload.page;
-      $("title").value = "";
-      $("text").value = "";
-      $("photo").value = "";
-      $("megaLink").value = "";
-      $("cloudLink").value = "";
-      $("preview").style.display = "none";
-      $("admin").style.display = "none";
-      await syncFromD1();
-      alert("Post D1 ನಲ್ಲಿ ಸೇವ್ ಆಯ್ತು");
-    } catch (err) {
-      alert(err.message || "Admin auth error");
-    }
-  };
-
+  const img = $("preview");
   if (t === "computer" && $("photo").files[0]) {
-    const r = new FileReader();
-    r.onload = () => {
-      void finish(r.result, "");
-    };
-    r.readAsDataURL($("photo").files[0]);
-  } else if (t === "mega") {
-    await finish($("megaLink").value.trim(), $("megaLink").value.trim());
-  } else if (t === "cloud") {
-    await finish($("cloudLink").value.trim(), $("cloudLink").value.trim());
+    img.src = URL.createObjectURL($("photo").files[0]);
+    img.style.display = "block";
+  } else if (t === "cloud" && isDirectImageUrl($("cloudLink").value.trim())) {
+    img.src = $("cloudLink").value.trim();
+    img.style.display = "block";
   } else {
-    await finish("", "");
+    img.removeAttribute("src");
+    img.style.display = "none";
   }
 }
 
