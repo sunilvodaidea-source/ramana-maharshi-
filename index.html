@@ -379,12 +379,12 @@ async function addComment(id) {
   await syncFromD1();
 }
 
-async function deletePost(id) {
+async function adminAction(path, method, failMsg) {
   try {
-    const res = await adminFetch(`/api/posts/${id}`, { method: "DELETE" });
+    const res = await adminFetch(path, { method });
     const out = await res.json().catch(() => ({}));
     if (!res.ok || out.ok === false) {
-      alert(out.error || "Delete failed");
+      alert(out.error || failMsg);
       return;
     }
     await syncFromD1();
@@ -393,19 +393,8 @@ async function deletePost(id) {
   }
 }
 
-async function deletePhoto(id) {
-  try {
-    const res = await adminFetch(`/api/posts/${id}/photo`, { method: "DELETE" });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok || out.ok === false) {
-      alert(out.error || "Photo delete failed");
-      return;
-    }
-    await syncFromD1();
-  } catch (err) {
-    alert(err.message || "Admin auth error");
-  }
-}
+const deletePost = (id) => adminAction(`/api/posts/${id}`, "DELETE", "Delete failed");
+const deletePhoto = (id) => adminAction(`/api/posts/${id}/photo`, "DELETE", "Photo delete failed");
 
 syncFromD1();
 </script>
