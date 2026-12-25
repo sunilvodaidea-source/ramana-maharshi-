@@ -7,11 +7,13 @@
 <title>ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#061a4d;color:#fff}
-header{position:fixed;top:0;left:0;right:0;background:#061a4d;z-index:10;padding:8px 12px;border-bottom:2px solid #ffd700}
-h1{text-align:center;margin:4px 0 2px;font-size:24px;cursor:pointer;user-select:none}
-.sub{text-align:center;color:#ffd700;margin:0;font-size:13px}
-#feedWrap{margin-top:68px;height:calc(100vh - 68px);overflow-y:auto;-webkit-overflow-scrolling:touch}
-#feed{padding:12px}
+header{position:fixed;top:0;left:0;right:0;background:#061a4d;z-index:10;padding:10px 16px;border-bottom:2px solid #ffd700}
+nav{display:flex;gap:18px;justify-content:center;font-weight:bold;flex-wrap:wrap}
+nav span{cursor:pointer}nav span.active{color:#ffd700}
+h1{text-align:center;margin:14px 0 4px;font-size:34px;cursor:pointer;user-select:none}
+.sub{text-align:center;color:#ffd700;margin:0}
+#feedWrap{margin-top:155px;height:calc(100vh - 155px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#feed{padding:16px}
 .post{background:#0b2a6b;border:1px solid #ffd700;border-radius:14px;padding:16px;margin:0 auto 16px;max-width:700px}
 .post img{width:100%;border-radius:10px}
 .post a{color:#ffd700}
@@ -26,6 +28,7 @@ input,textarea,select{width:100%;padding:10px;margin:6px 0;border-radius:8px;bor
 </head>
 <body>
 <header>
+<nav id="menu"></nav>
 <h1 ondblclick="openAdmin()">ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ</h1>
 <p class="sub">ಸಂಪಾದಕರು, ವೆಬ್ ಪೇಜ್ ಸಂಪಾದಕರು : ಚಿನ್ವತ (ಸುನಿಲ್)</p>
 </header>
@@ -110,17 +113,6 @@ function recordPhotoLocal(status, detail = "") {
   localStorage.setItem(PHOTO_LOG_KEY, JSON.stringify(logs));
 }
 
-async function sendPhotoHealthD1(status, detail = "") {
-  recordPhotoLocal(status, detail);
-  try {
-    await fetch(`${WORKER_BASE}/api/photo-health`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ status, detail }),
-    });
-  } catch (_) {}
-}
-
 async function sendPost() {
   const t = document.querySelector('input[name="photoType"]:checked').value;
 
@@ -164,21 +156,7 @@ async function sendPost() {
     const r = new FileReader();
     r.onload = () => { void finish(r.result, ""); };
     r.readAsDataURL($("photo").files[0]);
-    return;
-  }
-  if (t === "mega") {
-    await finish("", $("megaLink").value.trim());
-    return;
-  }
-  if (t === "cloud") {
-    const link = $("cloudLink").value.trim();
-    await finish(isDirectImageUrl(link) ? link : "", link);
-    return;
-  }
-  await finish("", "");
-}
-
-function photoOption() {
+ function photoOption() {
   const t = document.querySelector('input[name="photoType"]:checked').value;
   $("computerBox").style.display = t === "computer" ? "block" : "none";
   $("megaBox").style.display = t === "mega" ? "block" : "none";
@@ -226,7 +204,6 @@ async function addPage() {
   }
 }
 window.sendPost = sendPost;
-
 async function checkPhotoLast6HoursD1() {
   const res = await fetch(`${WORKER_BASE}/api/photo-health/6h`);
   const data = await res.json();
@@ -272,9 +249,10 @@ async function syncFromD1() {
 }
 
 function render() {
+  $("menu").innerHTML = pages.map(p => `<span class="${p === currentPage ? 'active' : ''}" onclick="currentPage='${esc(p)}';render()">${esc(p)}</span>`).join("");
   $("postPage").innerHTML = pages.map(p => `<option ${p === currentPage ? 'selected' : ''}>${esc(p)}</option>`).join("");
 
-  const list = posts.slice(0, 1);
+  const list = posts.filter(p => p.page === currentPage);
   $("feed").innerHTML = list.length ? list.map(p => `
     <div class="post"><h2>${esc(p.title)}</h2>
     ${p.photo ? `<img src="${esc(p.photo)}" onload="onPostPhotoLoad(${p.id})" onerror="onPostPhotoError(this,${p.id})">` : ""}
@@ -354,6 +332,35 @@ function logout() {
   setAdminToken("");
   openAdmin();
 }
+
+function photoOption() {
+  const t = document.querySelector('input[name="photoType"]:checked').value;
+  $("computerBox").style.display = t === "computer" ? "block" : "none";
+  $("megaBox").style.display = t === "mega" ? "block" : "none";
+  $("cloudBox").style.display = t === "cloud" ? "block" : "none";
+  previewPhoto();
+}
+
+function isDirectImageUrl(url) {
+  return /^https?:\/\/.+/i.test(url) && !/mega\.(nz|co\.nz)/i.test(url);
+}
+
+function previewPhoto() {
+  const t = document.querySelector('input[name="photoType"]:checked').value;
+  const img = $("preview");
+  if (t === "computer" && $("photo").files[0]) {
+    img.src = URL.createObjectURL($("photo").files[0]);
+    img.style.display = "block";
+  } else if (t === "cloud" && isDirectImageUrl($("cloudLink").value.trim())) {
+    img.src = $("cloudLink").value.trim();
+    img.style.display = "block";
+  } else {
+    img.removeAttribute("src");
+    img.style.display = "none";
+  }
+}
+
+
 
 async function likePost(id) {
   await fetch(`${WORKER_BASE}/api/posts/${id}/like`, { method: "POST" });
