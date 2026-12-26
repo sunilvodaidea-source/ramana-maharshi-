@@ -30,7 +30,6 @@ const firebaseConfig={apiKey:'AIzaSyBsHc-KypMv0uOghhy71hBotZD6dZjqtog',authDomai
 let db=null,auth=null;
 try{if(window.firebase){if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);db=firebase.firestore();auth=firebase.auth();}}catch(e){console.error('Firebase initialization:',e)}
 const $=id=>document.getElementById(id);
-const titles={nimma:'ನಿಮ್ಮ ಪೋಸ್ಟ್',bodhane:'ನಿಮ್ಮ ಬರಹ / ಪೋಸ್ಟ್ / ಫೋಟೋಸ್',jeevana:'ಜೀವನಚರಿತ್ರೆ',grantha:'ನೀವು ಓದಿದ ಪುಸ್ತಕ / ಗ್ರಂಥಗಳು',chitra:'ಚಿತ್ರಗಳು',video:'ವೀಡಿಯೋ ವೀಕ್ಷಿಸಿ',samparka:'ಸಂಪರ್ಕ'};
 const MY_MEGA_LINK='https://mega.nz/file/ZN5lCJgY#eM6IveDU5eStXWTSr_Pc2xGfIxzGk_bVujXOEJHW2y0';
 let currentSheet='nimma',cachedPosts=[],currentPostIdx=-1,passTimer=null,passInterval=null,passEnd=0,activePostAudioIndex=-1,adminUid=null;
 let megaQueue=Promise.resolve();
