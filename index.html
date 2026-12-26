@@ -40,7 +40,70 @@ const getPosts=()=>cachedPosts;
 function setPosts(posts){cachedPosts=sanitizePosts(posts);window.cachedPosts=cachedPosts;try{localStorage.setItem('posts',JSON.stringify(cachedPosts))}catch(e){console.warn('Local cache:',e)}}
 function status(s){$('status').textContent=s}
 async function mirrorFirestore(posts){if(!db||!isAdminUser(auth?.currentUser))return;await db.collection('site').doc('nimma-posts').set({posts})}
-async function persistPosts(posts){setPosts(posts);if(typeof window.savePostsToRedis==='function'){await window.savePostsToRedis(cachedPosts)}else{status('Redis save function ಲಭ್ಯವಿಲ್ಲ');throw Error('Redis save function unavailable')}try{await mirrorFirestore(cachedPosts)}catch(e){console.warn('Firestore mirror:',e)}status('ಪೋಸ್ಟ್ ಉಳಿಸಲಾಗಿದೆ')}
+async function mirrorFirestore(posts){
+  if(!db||!isAdminUser(auth?.currentUser))return false;
+  await db.collection('site').doc('nimma-posts').set({posts});
+  return true;
+}
+
+async function persistPosts(posts){
+  setPosts(posts);
+  let fsOk=false, redisOk=false;
+
+  if(db&&isAdminUser(auth?.currentUser)){
+    try{fsOk=await mirrorFirestore(cachedPosts)}
+    catch(e){console.warn('Firestore save:',e)}
+  }
+
+  if(typeof window.savePostsToRedis==='function'){
+    try{await window.savePostsToRedis(cachedPosts);redisOk=true}
+    catch(e){console.warn('Redis sync pending:',e)}
+  }
+
+  if(fsOk&&redisOk)status('Firestore + Redis ಉಳಿಸಲಾಗಿದೆ');
+  else if(fsOk)status('Firestore ಉಳಿಸಲಾಗಿದೆ (Redis ನಂತರ ಸಿಂಕ್ ಆಗುತ್ತದೆ)');
+  else if(redisOk)status('Redis ಉಳಿಸಲಾಗಿದೆ');
+  else status('Local cache ಉಳಿಸಲಾಗಿದೆ (Login/API ಪರಿಶೀಲಿಸಿ)');
+}
+
+async function loadPostsFromFirebase(){
+  let loaded=false;
+
+  if(db){
+    try{
+      const doc=await db.collection('site').doc('nimma-posts').get();
+      if(doc.exists&&Array.isArray(doc.data().posts)){
+        setPosts(doc.data().posts);
+        loaded=true;
+        status('Firestore ನಿಂದ ಲೋಡ್ ಆಯಿತು');
+        if(typeof window.savePostsToRedis==='function'){
+          window.savePostsToRedis(cachedPosts).catch(()=>{});
+        }
+      }
+    }catch(e){console.warn('Firestore load:',e)}
+  }
+
+  if(!loaded&&typeof window.loadPostsFromRedis==='function'){
+    try{
+      const posts=await window.loadPostsFromRedis();
+      if(Array.isArray(posts)){
+        setPosts(posts);
+        loaded=true;
+        status('Redis ನಿಂದ ಲೋಡ್ ಆಯಿತು');
+      }
+    }catch(e){console.warn('Redis load:',e)}
+  }
+
+  if(!loaded){
+    try{
+      setPosts(JSON.parse(localStorage.getItem('posts')||'[]'));
+      status('Local cache ತೋರಿಸಲಾಗುತ್ತಿದೆ');
+    }catch(e){setPosts([])}
+  }
+
+  renderPosts();
+}
+
 async function savePostsDirect(posts){try{await persistPosts(posts)}catch(e){console.error('Post save:',e);status('ಪೋಸ್ಟ್ server ಗೆ ಉಳಿದಿಲ್ಲ: '+e.message)}}
 async function savePosts(){const posts=getPosts();document.querySelectorAll('#posts-area .post-text').forEach(el=>{const i=Number(el.dataset.index);if(posts[i])posts[i].text=el.innerHTML});await persistPosts(posts)}
 async function loadPostsFromFirebase(){let loaded=false;if(typeof window.loadPostsFromRedis==='function'){try{const posts=await window.loadPostsFromRedis();if(Array.isArray(posts)){setPosts(posts);loaded=true;status('Redis ನಿಂದ ಲೋಡ್ ಆಯಿತು')}}catch(e){console.warn('Redis load:',e)}}if(!loaded&&db){try{const doc=await db.collection('site').doc('nimma-posts').get();if(doc.exists&&Array.isArray(doc.data().posts)){setPosts(doc.data().posts);loaded=true;status('Firestore ನಿಂದ ಲೋಡ್ ಆಯಿತು')}}catch(e){console.warn('Firestore load:',e)}}if(!loaded){try{setPosts(JSON.parse(localStorage.getItem('posts')||'[]'));status('Local cache ತೋರಿಸಲಾಗುತ್ತಿದೆ')}catch(e){setPosts([])}}renderPosts()}
