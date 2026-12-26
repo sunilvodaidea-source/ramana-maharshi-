@@ -1,162 +1,411 @@
 <!DOCTYPE html>
-<html lang="kn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ — ನಿಮ್ಮ ಬರಹ</title><link rel="icon" href="data:,">
-<style>:root{--bg:#17110d;--card:#241a14;--gold:#f5d67a;--text:#f7efe2;--muted:#c9b99e;--border:#665333}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,'Noto Sans Kannada',sans-serif}header{position:sticky;top:0;z-index:20;background:#17110df5;padding:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border)}.nav-group,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,input{font:inherit}button{cursor:pointer;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);padding:7px 12px}button:hover{border-color:var(--gold)}button:focus-visible{outline:2px solid var(--gold)}.gold{background:var(--gold);color:#1b130b;font-weight:700}main{max-width:920px;margin:auto;padding:18px 14px 90px}.card{border:1px solid var(--border);background:var(--card);border-radius:13px;padding:16px;margin-bottom:15px}.top{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.corner{width:110px;height:110px;border:1px solid var(--border);border-radius:10px;display:grid;place-items:center;overflow:hidden;position:relative;cursor:pointer}.corner img{width:100%;height:100%;object-fit:cover;display:none}.corner button{position:absolute;right:0;top:0}.post-img{width:100%;max-height:420px;object-fit:contain;border-radius:9px;display:none}.post-text,#sheet-text{padding:12px;min-height:85px;background:#160f0b;border-radius:9px;outline:none;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}.date,small,.muted{color:var(--muted)}.comment{padding:7px;margin:5px 0;background:#30241c;border-radius:7px}.comment-input{flex:1;min-width:150px;padding:8px;background:#140e0a;color:white;border:1px solid var(--border);border-radius:7px}#edit-bar{display:none;padding:10px;background:#332414;gap:8px;flex-wrap:wrap}#float-save{display:none;position:fixed;bottom:16px;right:16px;z-index:50}#full-page{display:none;position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:18px}#sheet-photo{max-width:100%;max-height:360px;display:none}#contact-block{display:none}.admin-only{display:none!important}body.editing .admin-only{display:inline-block!important}body.editing #edit-bar{display:flex}body.editing #float-save{display:block}h1,h2{color:var(--gold)}[contenteditable=true]:focus{outline:1px solid var(--gold)}.liked{color:#ff9baa}#status{color:var(--gold);font-size:13px}
-.post-text,#sheet-text{background-color:#160f0b!important;color:#f7efe2!important}
-.post-text *,#sheet-text *{background-color:transparent!important;color:#f7efe2!important}
-.mobile-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 14px}
-.mobile-header button{max-width:100%;overflow-wrap:anywhere}
-@media(max-width:600px){body{font-size:15px}main{width:100%;padding:10px 8px 75px}.card{padding:12px;margin-bottom:12px}.top{gap:12px}.corner{width:100px;height:100px;flex-shrink:0}h1{font-size:21px;line-height:1.5;overflow-wrap:anywhere}h2{font-size:19px}.post-text,#sheet-text{font-size:16px;overflow-wrap:anywhere}.row{gap:6px}.row button{font-size:13px;padding:7px 9px}.post-img{max-width:100%;height:auto}#full-page{padding:12px 8px}.comment-input{min-width:0;width:100%}#edit-bar{padding:8px}#float-save{right:10px;bottom:10px}}
-@media(max-width:360px){.mobile-header{justify-content:center}.mobile-header button{font-size:13px;padding:7px 9px}h1{font-size:19px}}
-</style></head><body>
-<header class="mobile-header"><button class="gold" onclick="openBaraha()">ಚಿನ್ವತ (ಸುನಿಲ್)</button><button onclick="googleLogin()" id="loginBtn">Google Login</button></header>
-<div id="edit-bar"><span>Edit Mode: <strong id="idle-info">15:00</strong></span><button onclick="focusTyping()">✍️ ಟೈಪ್</button><button onclick="addMegaLink()">🔗 Sheet Mega</button><button onclick="pickSheetPhoto()">Upload Sheet Photo</button><button onclick="deleteSheetPhoto()">Delete Sheet Photo</button><button onclick="deleteContact()">Delete Contact</button><button onclick="saveAll()">Save All</button><button onclick="exitEdit()">Exit Edit</button></div>
-<button class="gold" id="float-save" onclick="saveAll()">💾 Save All</button>
-<main id="home"><section class="card top"><div class="corner" onclick="pickCornerPhoto()"><img id="cornerPhoto" alt="Corner photo"><span id="cornerPhotoEmpty">ಫೋಟೋ</span><button class="admin-only" onclick="event.stopPropagation();deleteCornerPhoto()">✕</button></div><div><h1 id="site-title" data-edit="true">ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ — ನಿಮ್ಮ ಬರಹ</h1><p id="nimma-baraha" class="muted">Redis + Firestore ಸಿಂಕ್ ಆಗಿರುವ ಏಕ-ಪುಟ ಬರಹ ವೇದಿಕೆ.</p><small id="status" aria-live="polite"></small></div></section><button class="gold admin-only" onclick="addPost()">+ ಹೊಸ ಪೋಸ್ಟ್</button><div id="posts-area"></div><button class="gold admin-only" onclick="addPost()">+ ಹೊಸ ಪೋಸ್ಟ್</button></main>
-<section id="full-page"><div class="row"><button onclick="goBack()">← ಹಿಂದಕ್ಕೆ</button><h2 id="sheet-title" data-edit="true"></h2><button class="gold admin-only" onclick="saveSheet()">Save</button><span id="sheet-msg" aria-live="polite"></span></div><div class="card"><span id="sheet-photo-empty">ಫೋಟೋ ಇಲ್ಲ</span><img id="sheet-photo" alt="Sheet photo"><div class="row"><button class="admin-only" onclick="pickSheetPhoto()">Upload Photo</button><button class="admin-only" onclick="addMegaLink()">🔗 Mega Link</button><button class="admin-only" onclick="deleteSheetPhoto()">Delete Photo</button></div></div><button onclick="focusTyping()">✍️ ಬರೆಯಲು ಪ್ರಾರಂಭಿಸಿ</button><div id="sheet-text" class="card"></div><div id="contact-block" class="card"><p>Email: <input id="mailInput" value="sunilvodaidea@gmail.com" onchange="updateGmail()"></p><a id="gmailLink" target="_blank" rel="noopener">Gmail ತೆರೆಯಿರಿ</a></div></section>
-<input type="file" id="cornerFileInput" accept="image/*" hidden><input type="file" id="sheetFileInput" accept="image/*" hidden><input type="file" id="postFileInput" accept="image/*" hidden>
-<script src="https://unpkg.com/megajs@1.3.10/dist/main.browser-umd.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="/ramana-posts.js"></script>
-<script>
-'use strict';
-const ADMIN_EMAIL='sunilvodaidea@gmail.com';
-const firebaseConfig={apiKey:"AIzaSyDFHnp6qxUkTHVyHkN6VE_PTWQneC4iIcs",authDomain:"ramana-maharshi.firebaseapp.com",projectId:"ramana-maharshi",storageBucket:"ramana-maharshi.firebasestorage.app",messagingSenderId:"527849367224",appId:"1:527849367224:web:ebbeff4ad8c04a626b764d"};
-let db=null,auth=null;
-try{if(window.firebase){if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);db=firebase.firestore();auth=firebase.auth();}}catch(e){console.error('Firebase initialization:',e)}
-const $=id=>document.getElementById(id);
-const titles={nimma:'ನಿಮ್ಮ ಪೋಸ್ಟ್',bodhane:'ನಿಮ್ಮ ಬರಹ / ಪೋಸ್ಟ್ / ಫೋಟೋಸ್',jeevana:'ಜೀವನಚರಿತ್ರೆ',grantha:'ನೀವು ಓದಿದ ಪುಸ್ತಕ / ಗ್ರಂಥಗಳು',chitra:'ಚಿತ್ರಗಳು',video:'ವೀಡಿಯೋ ವೀಕ್ಷಿಸಿ',samparka:'ಸಂಪರ್ಕ'};
-const MY_MEGA_LINK='https://mega.nz/file/ZN5lCJgY#eM6IveDU5eStXWTSr_Pc2xGfIxzGk_bVujXOEJHW2y0';
-let currentSheet='nimma',cachedPosts=[],currentPostIdx=-1,passTimer=null,passInterval=null,passEnd=0,activePostAudioIndex=-1,adminUid=null;
-let megaQueue=Promise.resolve();
-const enqueueMega=fn=>{const run=megaQueue.then(fn,fn);megaQueue=run.catch(()=>{});return run;};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const isEditing=()=>document.body.classList.contains('editing');
-const isAdminUser=u=>Boolean(u?.email && u.email.toLowerCase()===ADMIN_EMAIL);
-const isBadImage=s=>typeof s!=='string'||!s.trim()||s.startsWith('blob:')||s.includes('[STRIPPED]');
-const sanitizePosts=list=>(Array.isArray(list)?list:[]).map(p=>({...p,img:isBadImage(p.img)?'':p.img,megaLink:typeof p.megaLink==='string'?p.megaLink:'',text:typeof p.text==='string'?p.text:'',comments:Array.isArray(p.comments)?p.comments:[],likes:Number(p.likes)||0,liked:!!p.liked,dt:p.dt||new Date().toISOString()}));
-const getPosts=()=>cachedPosts;
-function setPosts(posts){cachedPosts=sanitizePosts(posts);window.cachedPosts=cachedPosts;try{localStorage.setItem('posts',JSON.stringify(cachedPosts))}catch(e){console.warn('Local cache:',e)}}
-function status(s){$('status').textContent=s}
-async function mirrorFirestore(posts){if(!db||!isAdminUser(auth?.currentUser))return;await db.collection('site').doc('nimma-posts').set({posts})}
-async function mirrorFirestore(posts){
-  if(!db||!isAdminUser(auth?.currentUser))return false;
-  await db.collection('site').doc('nimma-posts').set({posts});
-  return true;
-}
+<html lang="kn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ರಮಣ ಮಹರ್ಷಿ — ಬರಹಗಳು</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+      background: #faf7f2;
+      color: #221d18;
+      line-height: 1.65;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid #e2d9cb;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      cursor: pointer;
+      border: 1px solid #c9b9a3;
+      background: #fff;
+      color: #221d18;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+    button.primary { background: #6b3e1e; color: #fff; border-color: #6b3e1e; }
+    #status {
+      font-size: 0.9rem;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: #efe8dc;
+      margin-bottom: 18px;
+    }
+    #editor {
+      display: none;
+      background: #fff;
+      border: 1px solid #ddd2c2;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+    #editor.open { display: block; }
+    input, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      margin-bottom: 10px;
+      padding: 10px;
+      border: 1px solid #cbbca6;
+      border-radius: 6px;
+      font: inherit;
+    }
+    textarea { min-height: 120px; }
+    .post {
+      background: #fff;
+      border: 1px solid #e4dacb;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .post h2 { margin: 0 0 6px; font-size: 1.15rem; }
+    .meta { font-size: 0.82rem; color: #6c6154; margin-bottom: 10px; }
+    .post-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .muted { color: #6c6154; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>ರಮಣ ಮಹರ್ಷಿ</h1>
+      <div id="userInfo" class="muted">ಸೈನ್ ಔಟ್ ಆಗಿದೆ</div>
+    </div>
+    <div class="controls">
+      <button id="loginBtn" class="primary" type="button">Google Login</button>
+      <button id="logoutBtn" type="button" style="display:none;">Logout</button>
+      <button id="newPostBtn" type="button" style="display:none;">ಹೊಸ ಬರಹ</button>
+      <button id="syncRedisBtn" type="button" style="display:none;">Redis Sync</button>
+    </div>
+  </header>
 
-async function persistPosts(posts){
-  setPosts(posts);
-  let fsOk=false, redisOk=false;
+  <div id="status">ಲೋಡ್ ಆಗುತ್ತಿದೆ...</div>
 
-  if(db&&isAdminUser(auth?.currentUser)){
-    try{fsOk=await mirrorFirestore(cachedPosts)}
-    catch(e){console.warn('Firestore save:',e)}
-  }
+  <section id="editor">
+    <h2 style="margin-top:0;">ಬರಹ ಸಂಪಾದನೆ</h2>
+    <input id="postTitle" type="text" placeholder="ಶೀರ್ಷಿಕೆ" />
+    <textarea id="postBody" placeholder="ಬರಹದ ವಿವರ..."></textarea>
+    <div style="display:flex; gap:8px;">
+      <button id="savePostBtn" class="primary" type="button">ಉಳಿಸಿ</button>
+      <button id="cancelEditBtn" type="button">ರದ್ದು</button>
+    </div>
+  </section>
 
-  if(typeof window.savePostsToRedis==='function'){
-    try{await window.savePostsToRedis(cachedPosts);redisOk=true}
-    catch(e){console.warn('Redis sync pending:',e)}
-  }
+  <main id="postsContainer"></main>
 
-  if(fsOk&&redisOk)status('Firestore + Redis ಉಳಿಸಲಾಗಿದೆ');
-  else if(fsOk)status('Firestore ಉಳಿಸಲಾಗಿದೆ (Redis ನಂತರ ಸಿಂಕ್ ಆಗುತ್ತದೆ)');
-  else if(redisOk)status('Redis ಉಳಿಸಲಾಗಿದೆ');
-  else status('Local cache ಉಳಿಸಲಾಗಿದೆ (Login/API ಪರಿಶೀಲಿಸಿ)');
-}
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-async function loadPostsFromFirebase(){
-  let loaded=false;
+  <!-- Optional Redis helper (ramana-posts.js) -->
+  <script src="/ramana-posts.js"></script>
 
-  if(db){
-    try{
-      const doc=await db.collection('site').doc('nimma-posts').get();
-      if(doc.exists&&Array.isArray(doc.data().posts)){
-        setPosts(doc.data().posts);
-        loaded=true;
-        status('Firestore ನಿಂದ ಲೋಡ್ ಆಯಿತು');
-        if(typeof window.savePostsToRedis==='function'){
-          window.savePostsToRedis(cachedPosts).catch(()=>{});
+  <script>
+    // ನಿಮ್ಮ Firebase Config ಅನ್ನು ಇಲ್ಲಿ ಖಚಿತಪಡಿಸಿ
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_FIREBASE_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const ADMIN_EMAIL = "sunilvodaidea@gmail.com";
+    const LOCAL_STORAGE_KEY = "posts";
+    const FIRESTORE_DOC = ["site", "nimma-posts"];
+
+    let app = null;
+    let auth = null;
+    let db = null;
+    let cachedPosts = [];
+    let editingId = null;
+
+    const statusEl = document.getElementById("status");
+    const userInfoEl = document.getElementById("userInfo");
+    const loginBtn = document.getElementById("loginBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const newPostBtn = document.getElementById("newPostBtn");
+    const syncRedisBtn = document.getElementById("syncRedisBtn");
+    const editorEl = document.getElementById("editor");
+    const titleInput = document.getElementById("postTitle");
+    const bodyInput = document.getElementById("postBody");
+    const postsContainer = document.getElementById("postsContainer");
+
+    function status(msg) {
+      statusEl.textContent = msg;
+    }
+
+    function isAdminUser(user) {
+      return Boolean(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+    }
+
+    function setPosts(posts) {
+      cachedPosts = Array.isArray(posts) ? posts : [];
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(cachedPosts));
+      } catch (e) {
+        console.warn("localStorage write failed:", e);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateAuthUI(user) {
+      const admin = isAdminUser(user);
+      if (user) {
+        userInfoEl.textContent = admin
+          ? `Admin: ${user.email}`
+          : `Signed in: ${user.email} (Read only)`;
+        loginBtn.style.display = "none";
+        logoutBtn.style.display = "";
+        newPostBtn.style.display = admin ? "" : "none";
+        syncRedisBtn.style.display = admin ? "" : "none";
+      } else {
+        userInfoEl.textContent = "ಸೈನ್ ಔಟ್ ಆಗಿದೆ (Read only)";
+        loginBtn.style.display = "";
+        logoutBtn.style.display = "none";
+        newPostBtn.style.display = "none";
+        syncRedisBtn.style.display = "none";
+        editorEl.classList.remove("open");
+      }
+      renderPosts();
+    }
+
+    async function mirrorFirestore(posts) {
+      if (!db || !isAdminUser(auth?.currentUser)) return false;
+      await db.collection(FIRESTORE_DOC[0]).doc(FIRESTORE_DOC[1]).set({
+        posts,
+        updatedAt: new Date().toISOString(),
+        updatedBy: auth.currentUser.email
+      });
+      return true;
+    }
+
+    async function syncToRedisQuietly(posts) {
+      if (typeof window.savePostsToRedis !== "function") return false;
+      try {
+        await window.savePostsToRedis(posts);
+        return true;
+      } catch (e) {
+        console.warn("Redis sync pending:", e);
+        return false;
+      }
+    }
+
+    async function persistPosts(posts) {
+      setPosts(posts);
+      let fsOk = false;
+      let redisOk = false;
+
+      if (db && isAdminUser(auth?.currentUser)) {
+        try {
+          fsOk = await mirrorFirestore(cachedPosts);
+        } catch (e) {
+          console.warn("Firestore save:", e);
         }
       }
-    }catch(e){console.warn('Firestore load:',e)}
-  }
 
-  if(!loaded&&typeof window.loadPostsFromRedis==='function'){
-    try{
-      const posts=await window.loadPostsFromRedis();
-      if(Array.isArray(posts)){
-        setPosts(posts);
-        loaded=true;
-        status('Redis ನಿಂದ ಲೋಡ್ ಆಯಿತು');
+      redisOk = await syncToRedisQuietly(cachedPosts);
+
+      if (fsOk && redisOk) {
+        status("Firestore + Redis ಉಳಿಸಲಾಗಿದೆ");
+      } else if (fsOk) {
+        status("Firestore ಉಳಿಸಲಾಗಿದೆ (Redis ನಂತರ ಸಿಂಕ್ ಆಗುತ್ತದೆ)");
+      } else if (redisOk) {
+        status("Redis ಉಳಿಸಲಾಗಿದೆ");
+      } else {
+        status("Local cache ಉಳಿಸಲಾಗಿದೆ (Admin Login / Firestore Rules ಪರಿಶೀಲಿಸಿ)");
       }
-    }catch(e){console.warn('Redis load:',e)}
-  }
 
-  if(!loaded){
-    try{
-      setPosts(JSON.parse(localStorage.getItem('posts')||'[]'));
-      status('Local cache ತೋರಿಸಲಾಗುತ್ತಿದೆ');
-    }catch(e){setPosts([])}
-  }
+      renderPosts();
+    }
 
-  renderPosts();
-}
+    async function loadPostsFromFirebase() {
+      let loaded = false;
 
-async function savePostsDirect(posts){try{await persistPosts(posts)}catch(e){console.error('Post save:',e);status('ಪೋಸ್ಟ್ server ಗೆ ಉಳಿದಿಲ್ಲ: '+e.message)}}
-async function savePosts(){const posts=getPosts();document.querySelectorAll('#posts-area .post-text').forEach(el=>{const i=Number(el.dataset.index);if(posts[i])posts[i].text=el.innerHTML});await persistPosts(posts)}
-async function loadPostsFromFirebase(){let loaded=false;if(typeof window.loadPostsFromRedis==='function'){try{const posts=await window.loadPostsFromRedis();if(Array.isArray(posts)){setPosts(posts);loaded=true;status('Redis ನಿಂದ ಲೋಡ್ ಆಯಿತು')}}catch(e){console.warn('Redis load:',e)}}if(!loaded&&db){try{const doc=await db.collection('site').doc('nimma-posts').get();if(doc.exists&&Array.isArray(doc.data().posts)){setPosts(doc.data().posts);loaded=true;status('Firestore ನಿಂದ ಲೋಡ್ ಆಯಿತು')}}catch(e){console.warn('Firestore load:',e)}}if(!loaded){try{setPosts(JSON.parse(localStorage.getItem('posts')||'[]'));status('Local cache ತೋರಿಸಲಾಗುತ್ತಿದೆ')}catch(e){setPosts([])}}renderPosts()}
-const fmtDateTime=d=>{const x=new Date(d);return Number.isNaN(x.getTime())?'':x.toLocaleString('en-IN')};
-const getPostPlainText=h=>{const div=document.createElement('div');div.innerHTML=h||'';div.querySelectorAll('script,style').forEach(e=>e.remove());return div.textContent.trim()};
-function renderPosts(){const area=$('posts-area');area.replaceChildren();if(!cachedPosts.length){area.innerHTML='<p class="muted">ಇನ್ನೂ ಪೋಸ್ಟ್ಗಳಿಲ್ಲ.</p>';return}cachedPosts.forEach((p,i)=>{const div=document.createElement('article');div.className='card';div.innerHTML=`<img class="post-img" alt="Post photo"><div class="row"><button class="admin-only" onclick="pickPostPhoto(${i})">Upload Photo</button><button class="admin-only" onclick="addMegaLinkPost(${i})">🔗 Mega Link</button><button class="admin-only" onclick="deletePostPhoto(${i})">Delete Photo</button><button class="admin-only" onclick="deletePost(${i})">Delete Post</button></div><div class="post-text" data-index="${i}"></div><small>${esc(fmtDateTime(p.dt))}</small><div class="row"><button class="${p.liked?'liked':''}" onclick="toggleLike(${i})">${p.liked?'❤️ Liked':'♡ Like'}</button><span>${p.likes} Likes</span><button onclick="focusComment(${i})">💬 Comment (${p.comments.length})</button><button onclick="speakPost(${i})">🔊 ಬರಹ ಕೇಳಿ</button><button onclick="pausePostAudio()">⏸ Pause</button><button onclick="stopPostAudio()">⏹ Stop</button><small id="audio-status-${i}"></small></div><div class="comments"></div><div class="row"><input class="comment-input" id="comment-input-${i}" placeholder="Write a comment..."><button onclick="addComment(${i})">Post</button></div>`;const text=div.querySelector('.post-text');text.innerHTML=p.text;text.contentEditable=isEditing()?'true':'false';const img=div.querySelector('img');if(p.megaLink)loadMegaPhoto(p.megaLink,img);else if(p.img){img.src=p.img;img.style.display='block'}const comments=div.querySelector('.comments');p.comments.forEach(c=>{const item=document.createElement('div');item.className='comment';item.textContent=c.text;const sm=document.createElement('small');sm.textContent=' '+fmtDateTime(c.dt);item.appendChild(sm);comments.appendChild(item)});div.querySelector('.comment-input').addEventListener('keydown',e=>{if(e.key==='Enter')addComment(i)});area.appendChild(div)})}
-async function toggleLike(i){const p=cachedPosts[i];if(!p)return;p.liked=!p.liked;p.likes=Math.max(0,p.likes+(p.liked?1:-1));renderPosts();await savePostsDirect(cachedPosts)}
-function focusComment(i){$('comment-input-'+i)?.focus()}
-async function addComment(i){const el=$('comment-input-'+i),p=cachedPosts[i];if(!el||!p||!el.value.trim())return;p.comments.push({text:el.value.trim(),dt:new Date().toISOString()});renderPosts();await savePostsDirect(cachedPosts)}
-async function addPost(){if(!isEditing())return;cachedPosts.push({img:'',megaLink:'',text:'',dt:new Date().toISOString(),likes:0,liked:false,comments:[]});renderPosts();await savePostsDirect(cachedPosts)}
-async function deletePost(i){if(!isEditing()||!confirm('ಪೋಸ್ಟ್ ಅಳಿಸಬೇಕೇ?'))return;cachedPosts.splice(i,1);renderPosts();await savePostsDirect(cachedPosts)}
-function navGo(key){if(isEditing())return;if(key==='home')goHome();else openSheet(key)}
-function openSheet(key){if(!(key in titles))return;currentSheet=key;$('sheet-title').textContent=titles[key];$('full-page').style.display='block';$('contact-block').style.display=key==='samparka'?'block':'none';$('sheet-text').style.display=key==='samparka'?'none':'block';$('sheet-text').innerHTML=localStorage.getItem('sheet-text-'+key)||'';$('sheet-title').textContent=localStorage.getItem('sheet-title-'+key)||titles[key];$('sheet-text').contentEditable='false';$('sheet-title').contentEditable='false';loadSheetPhoto();updateGmail()}
-function closeSheet(){$('full-page').style.display='none'}
-function goBack(){if(!isEditing())closeSheet()}
-function goHome(){closeSheet();currentSheet='nimma';window.scrollTo({top:0,behavior:'smooth'})}
-function startPassTimer(){stopPassTimer();passEnd=Date.now()+900000;passInterval=setInterval(()=>{const s=Math.max(0,Math.ceil((passEnd-Date.now())/1000));$('idle-info').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s)autoLock()},1000);passTimer=setTimeout(autoLock,900000)}
-function stopPassTimer(){clearTimeout(passTimer);clearInterval(passInterval)}
-function resetPassTimerOnActivity(){if(isEditing())startPassTimer()}
-function enableEditMode(){if(!isAdminUser(auth?.currentUser)){alert('ಕೇವಲ Admin (sunilvodaidea@gmail.com) ಮಾತ್ರ Edit Mode ಬಳಸಬಹುದು');return}document.body.classList.add('editing');$('sheet-text').contentEditable='true';document.querySelectorAll('[data-edit]').forEach(el=>el.contentEditable='true');renderPosts();startPassTimer()}
-function forceNormalView(){document.body.classList.remove('editing');document.querySelectorAll('[data-edit]').forEach(el=>el.contentEditable='false');$('sheet-text').contentEditable='false';renderPosts();stopPassTimer()}
-async function openBaraha(){if(!isAdminUser(auth?.currentUser)){alert('ಮೊದಲು Admin Google Login ಮಾಡಿ');return}enableEditMode()}
-async function googleLogin(){if(!auth){alert('Firebase Auth ಲೋಡ್ ಆಗಿಲ್ಲ');return}try{if(auth.currentUser){if(confirm('Google Logout ಮಾಡಬೇಕೇ?'))await auth.signOut();return}const provider=new firebase.auth.GoogleAuthProvider();await auth.signInWithPopup(provider)}catch(e){console.error('Login:',e);alert('Login Error: '+e.message)}}
-async function saveAll(){if(!isEditing())return;try{await savePosts();await saveSheet();localStorage.setItem('site-title',$('site-title').innerHTML);status('ಎಲ್ಲವೂ ಉಳಿಸಲಾಗಿದೆ')}catch(e){alert('Save error: '+e.message)}}
-async function exitEdit(){if(!isEditing())return;try{await saveAll()}finally{forceNormalView()}}
-async function autoLock(){if(!isEditing())return;try{await saveAll()}finally{forceNormalView()}}
-async function saveSheet(){if(!isEditing())return;localStorage.setItem('sheet-text-'+currentSheet,$('sheet-text').innerHTML);localStorage.setItem('sheet-title-'+currentSheet,$('sheet-title').textContent);$('sheet-msg').textContent='Saved'}
-function focusTyping(){if(currentSheet==='nimma'&&$('full-page').style.display!=='block'){document.querySelector('.post-text:last-of-type')?.focus()}else if(currentSheet!=='samparka')$('sheet-text').focus()}
-function updateGmail(){const m=$('mailInput').value.trim();$('gmailLink').href='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(m)+'&su=Guest%20House%20Booking'}
-function deleteContact(){if(isEditing()&&confirm('Contact ಅಳಿಸಬೇಕೇ?')){$('contact-block').innerHTML='<p>Contact Box Removed.</p>';saveSheet()}}
-async function loadMegaPhoto(link,img,quiet=true){if(!link||!img)return false;const trimmed=link.trim();if(img.dataset.megaSrc===trimmed&&img.src&&img.src.startsWith('blob:')){img.style.display='block';return true}return enqueueMega(async()=>{const lib=window.mega||window.megajs;if(!lib?.File){if(!quiet)alert('MEGA library ಲಭ್ಯವಿಲ್ಲ');return false}for(let attempt=1;attempt<=3;attempt++){try{const file=lib.File.fromURL(trimmed);await file.loadAttributes();const data=await file.downloadBuffer();const mime=typeof file.type==='string'&&file.type.startsWith('image/')?file.type:'image/jpeg';const url=URL.createObjectURL(new Blob([data],{type:mime}));if(img.dataset.objectUrl)URL.revokeObjectURL(img.dataset.objectUrl);img.dataset.objectUrl=url;img.dataset.megaSrc=trimmed;img.src=url;img.style.display='block';return true}catch(e){console.warn('MEGA attempt '+attempt+' failed:',e.message||e);if(attempt<3)await new Promise(r=>setTimeout(r,attempt*2500))}}if(!quiet)alert('MEGA ಫೋಟೋ ಲೋಡ್ ಆಗಲಿಲ್ಲ (403 / Connection Reset).');return false})}
-function pickCornerPhoto(){if(!isEditing())return;if(confirm('OK = Computer Photo; Cancel = MEGA Link'))$('cornerFileInput').click();else addMegaLinkCorner()}
-function loadCornerPhoto(){const link=localStorage.getItem('cornerMegaLink'),src=localStorage.getItem('cornerPhoto'),img=$('cornerPhoto');img.style.display='none';$('cornerPhotoEmpty').style.display='block';if(link){loadMegaPhoto(link,img);$('cornerPhotoEmpty').style.display='none'}else if(!isBadImage(src)){img.src=src;img.style.display='block';$('cornerPhotoEmpty').style.display='none'}}
-function deleteCornerPhoto(){if(!isEditing()||!confirm('Photo Delete?'))return;localStorage.removeItem('cornerMegaLink');localStorage.removeItem('cornerPhoto');loadCornerPhoto()}
-async function addMegaLinkCorner(){if(!isEditing())return;const link=prompt('Mega Link:',MY_MEGA_LINK);if(!link)return;if(await loadMegaPhoto(link,$('cornerPhoto'),false)){localStorage.setItem('cornerMegaLink',link);localStorage.removeItem('cornerPhoto');loadCornerPhoto()}}
-function loadSheetPhoto(){const img=$('sheet-photo'),link=localStorage.getItem('sheet-photo-mega-'+currentSheet),src=localStorage.getItem('sheet-photo-'+currentSheet);img.style.display='none';$('sheet-photo-empty').style.display='block';if(link){loadMegaPhoto(link,img);$('sheet-photo-empty').style.display='none'}else if(!isBadImage(src)){img.src=src;img.style.display='block';$('sheet-photo-empty').style.display='none'}}
-function pickSheetPhoto(){if(isEditing())$('sheetFileInput').click()}
-function deleteSheetPhoto(){if(!isEditing()||!confirm('Sheet Photo Delete?'))return;localStorage.removeItem('sheet-photo-'+currentSheet);localStorage.removeItem('sheet-photo-mega-'+currentSheet);loadSheetPhoto()}
-async function addMegaLink(){if(!isEditing())return;const link=prompt('Mega Link:',MY_MEGA_LINK);if(!link)return;if(await loadMegaPhoto(link,$('sheet-photo'),false)){localStorage.setItem('sheet-photo-mega-'+currentSheet,link);localStorage.removeItem('sheet-photo-'+currentSheet);$('sheet-photo-empty').style.display='none'}}
-function pickPostPhoto(i){if(!isEditing())return;currentPostIdx=i;$('postFileInput').click()}
-async function deletePostPhoto(i){if(!isEditing()||!confirm('Post Photo Delete?'))return;cachedPosts[i].img='';cachedPosts[i].megaLink='';renderPosts();await savePostsDirect(cachedPosts)}
-async function addMegaLinkPost(i){if(!isEditing())return;const link=prompt('Mega Link:',MY_MEGA_LINK);if(!link)return;if(!/^https:\/\/(www\.)?mega\.nz\/file\//i.test(link)){alert('MEGA file link ಬೇಕು');return}cachedPosts[i].megaLink=link;cachedPosts[i].img='';renderPosts();await savePostsDirect(cachedPosts)}
-function readFile(input,callback){const f=input.files?.[0];if(!f)return;const reader=new FileReader();reader.onload=()=>callback(String(reader.result));reader.readAsDataURL(f);input.value=''}
-$('cornerFileInput').addEventListener('change',e=>readFile(e.target,s=>{try{localStorage.setItem('cornerPhoto',s);localStorage.removeItem('cornerMegaLink');loadCornerPhoto()}catch(err){alert('Photo too large: '+err.message)}}));
-$('sheetFileInput').addEventListener('change',e=>readFile(e.target,s=>{try{localStorage.setItem('sheet-photo-'+currentSheet,s);localStorage.removeItem('sheet-photo-mega-'+currentSheet);loadSheetPhoto()}catch(err){alert('Photo too large: '+err.message)}}));
-$('postFileInput').addEventListener('change',e=>readFile(e.target,async s=>{if(currentPostIdx<0||!cachedPosts[currentPostIdx])return;cachedPosts[currentPostIdx].img=s;cachedPosts[currentPostIdx].megaLink='';renderPosts();await savePostsDirect(cachedPosts)}));
-function setPostAudioStatus(i,msg){const el=$('audio-status-'+i);if(el)el.textContent=msg}
-function speakPost(i){if(!('speechSynthesis'in window))return alert('Audio ಲಭ್ಯವಿಲ್ಲ');const p=cachedPosts[i];if(!p)return;const text=getPostPlainText(p.text);if(!text)return alert('ಬರಹ ಇಲ್ಲ');speechSynthesis.cancel();activePostAudioIndex=i;const u=new SpeechSynthesisUtterance(text);u.lang='kn-IN';u.rate=.9;u.onstart=()=>setPostAudioStatus(i,'ಓದುತ್ತಿದೆ');u.onend=()=>setPostAudioStatus(i,'ಮುಗಿದಿದೆ');speechSynthesis.speak(u)}
-function pausePostAudio(){if(!('speechSynthesis'in window))return;if(speechSynthesis.paused)speechSynthesis.resume();else speechSynthesis.pause()}
-function stopPostAudio(){if('speechSynthesis'in window)speechSynthesis.cancel();activePostAudioIndex=-1}
-Object.assign(window,{navGo,openSheet,closeSheet,goBack,goHome,openBaraha,googleLogin,saveAll,exitEdit,saveSheet,focusTyping,updateGmail,deleteContact,pickCornerPhoto,deleteCornerPhoto,addMegaLinkCorner,pickSheetPhoto,deleteSheetPhoto,addMegaLink,pickPostPhoto,deletePostPhoto,addMegaLinkPost,addPost,deletePost,toggleLike,focusComment,addComment,speakPost,pausePostAudio,stopPostAudio});
-if(auth){auth.onAuthStateChanged(u=>{$('loginBtn').textContent=u?(u.email||'Google User'):'Google Login';adminUid=isAdminUser(u)?u.uid:null;if(!isAdminUser(u)&&isEditing())forceNormalView()})}
-document.addEventListener('click',e=>{if(isEditing()&&e.isTrusted)resetPassTimerOnActivity()});
-$('site-title').innerHTML=localStorage.getItem('site-title')||$('site-title').innerHTML;
-loadCornerPhoto();updateGmail();loadPostsFromFirebase();
-</script></body></html>
+      if (db) {
+        try {
+          const doc = await db.collection(FIRESTORE_DOC[0]).doc(FIRESTORE_DOC[1]).get();
+          if (doc.exists && Array.isArray(doc.data()?.posts)) {
+            setPosts(doc.data().posts);
+            loaded = true;
+            status("Firestore ನಿಂದ ಲೋಡ್ ಆಯಿತು");
+            syncToRedisQuietly(cachedPosts);
+          }
+        } catch (e) {
+          console.warn("Firestore load:", e);
+        }
+      }
+
+      if (!loaded && typeof window.loadPostsFromRedis === "function") {
+        try {
+          const posts = await window.loadPostsFromRedis();
+          if (Array.isArray(posts)) {
+            setPosts(posts);
+            loaded = true;
+            status("Redis ನಿಂದ ಲೋಡ್ ಆಯಿತು");
+          }
+        } catch (e) {
+          console.warn("Redis load:", e);
+        }
+      }
+
+      if (!loaded) {
+        try {
+          const raw = localStorage.getItem(LOCAL_STORAGE_KEY) || "[]";
+          const parsed = JSON.parse(raw);
+          setPosts(Array.isArray(parsed) ? parsed : []);
+          status("Local cache ತೋರಿಸಲಾಗುತ್ತಿದೆ (Firestore/Redis ಲಭ್ಯವಿಲ್ಲ)");
+        } catch (e) {
+          setPosts([]);
+          status("ಯಾವುದೇ ಬರಹಗಳು ಲಭ್ಯವಿಲ್ಲ");
+        }
+      }
+
+      renderPosts();
+    }
+
+    function renderPosts() {
+      const admin = isAdminUser(auth?.currentUser);
+      if (!cachedPosts.length) {
+        postsContainer.innerHTML = `<p class="muted">ಇನ್ನೂ ಯಾವುದೇ ಬರಹಗಳಿಲ್ಲ.</p>`;
+        return;
+      }
+
+      postsContainer.innerHTML = cachedPosts
+        .map((post) => {
+          const actions = admin
+            ? `<div class="post-actions">
+                 <button type="button" data-edit="${escapeHtml(post.id)}">ತಿದ್ದು</button>
+                 <button type="button" data-del="${escapeHtml(post.id)}">ಅಳಿಸು</button>
+               </div>`
+            : "";
+          return `
+            <article class="post">
+              <h2>${escapeHtml(post.title || "ಶೀರ್ಷಿಕೆ ಇಲ್ಲ")}</h2>
+              <div class="meta">${escapeHtml(post.updatedAt || post.createdAt || "")}</div>
+              <div>${escapeHtml(post.body || "").replace(/\n/g, "<br>")}</div>
+              ${actions}
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    function openEditor(post = null) {
+      if (!isAdminUser(auth?.currentUser)) {
+        status("ಬರಹ ಸೇರಿಸಲು/ತಿದ್ದಲು Admin Login ಅಗತ್ಯ.");
+        return;
+      }
+      editingId = post ? post.id : null;
+      titleInput.value = post ? post.title || "" : "";
+      bodyInput.value = post ? post.body || "" : "";
+      editorEl.classList.add("open");
+      titleInput.focus();
+    }
+
+    loginBtn.addEventListener("click", async () => {
+      if (!auth) return;
+      const provider = new firebase.auth.GoogleAuthProvider();
+      try {
+        await auth.signInWithPopup(provider);
+      } catch (e) {
+        console.error("Login error:", e);
+        status("Login ವಿಫಲವಾಗಿದೆ: " + (e.message || e));
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      if (!auth) return;
+      await auth.signOut();
+    });
+
+    newPostBtn.addEventListener("click", () => openEditor(null));
+    document.getElementById("cancelEditBtn").addEventListener("click", () => {
+      editingId = null;
+      editorEl.classList.remove("open");
+    });
+
+    document.getElementById("savePostBtn").addEventListener("click", async () => {
+      const title = titleInput.value.trim();
+      const body = bodyInput.value.trim();
+      if (!title && !body) return;
+
+      const now = new Date().toISOString();
+      let nextPosts;
+      if (editingId) {
+        nextPosts = cachedPosts.map((p) =>
+          p.id === editingId ? { ...p, title, body, updatedAt: now } : p
+        );
+      } else {
+        nextPosts = [
+          { id: String(Date.now()), title, body, createdAt: now, updatedAt: now },
+          ...cachedPosts
+        ];
+      }
+
+      editorEl.classList.remove("open");
+      editingId = null;
+      await persistPosts(nextPosts);
+    });
+
+    syncRedisBtn.addEventListener("click", async () => {
+      const ok = await syncToRedisQuietly(cachedPosts);
+      status(ok ? "Redis ಸಿಂಕ್ ಯಶಸ್ವಿಯಾಯಿತು" : "Redis ಸಿಂಕ್ ವಿಫಲ (/api/posts 404)");
+    });
+
+    postsContainer.addEventListener("click", async (e) => {
+      const editId = e.target.getAttribute("data-edit");
+      const delId = e.target.getAttribute("data-del");
+      if (editId) {
+        const post = cachedPosts.find((p) => p.id === editId);
+        if (post) openEditor(post);
+      } else if (delId) {
+        if (!isAdminUser(auth?.currentUser)) return;
+        const nextPosts = cachedPosts.filter((p) => p.id !== delId);
+        await persistPosts(nextPosts);
+      }
+    });
+
+    (async function init() {
+      try {
+        if (FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("YOUR_")) {
+          app = firebase.initializeApp(FIREBASE_CONFIG);
+          auth = firebase.auth();
+          db = firebase.firestore();
+
+          auth.onAuthStateChanged((user) => {
+            updateAuthUI(user);
+            loadPostsFromFirebase();
+          });
+        } else {
+          updateAuthUI(null);
+          await loadPostsFromFirebase();
+        }
+      } catch (e) {
+        console.warn("Firebase init error:", e);
+        updateAuthUI(null);
+        await loadPostsFromFirebase();
+      }
+    })();
+  </script>
+</body>
+</html>
