@@ -4,7 +4,7 @@
 .post-text,#sheet-text{background-color:#160f0b!important;color:#f7efe2!important}
 .post-text *,#sheet-text *{background-color:transparent!important;color:#f7efe2!important}
 </style></head><body>
-<header><div class="nav-group"><button onclick="navGo('home')">ಮುಖಪುಟ</button><button onclick="navGo('nimma')">ನಿಮ್ಮ ಪೋಸ್ಟ್</button><button onclick="navGo('bodhane')">ಬರಹ</button><button onclick="navGo('jeevana')">ಜೀವನಚರಿತ್ರೆ</button><button onclick="navGo('grantha')">ಗ್ರಂಥಗಳು</button><button onclick="navGo('chitra')">ಚಿತ್ರಗಳು</button><button onclick="navGo('video')">ವೀಡಿಯೋ</button><button onclick="navGo('samparka')">ಸಂಪರ್ಕ</button></div><div class="nav-group"><button class="gold master-only" onclick="openBaraha()">ಚಿನ್ವತ (ಸುನಿಲ್)</button><button class="master-only" onclick="googleLogin()" id="loginBtn">Google Login</button></div></header>
+<header><div class="nav-group"><button onclick="navGo('home')"></button><button onclick="navGo('nimma')"></button><button onclick="navGo('bodhane')"></button><button onclick="navGo('jeevana')"></button><button onclick="navGo('grantha')"></button><button onclick="navGo('chitra')"></button><button onclick="navGo('video')"></button><button onclick="navGo('samparka')"></button></div><div class="nav-group"><button class="gold master-only" onclick="openBaraha()">ಚಿನ್ವತ (ಸುನಿಲ್)</button><button class="master-only" onclick="googleLogin()" id="loginBtn">Google Login</button></div></header>
 <div id="edit-bar"><span>Edit Mode: <strong id="idle-info">15:00</strong></span><button onclick="focusTyping()">✍️ ಟೈಪ್</button><button onclick="addMegaLink()">🔗 Sheet Mega</button><button onclick="pickSheetPhoto()">Upload Sheet Photo</button><button onclick="deleteSheetPhoto()">Delete Sheet Photo</button><button onclick="deleteContact()">Delete Contact</button><button onclick="saveAll()">Save All</button><button onclick="exitEdit()">Exit Edit</button></div>
 <button class="gold" id="float-save" onclick="saveAll()">💾 Save All</button>
 <main id="home"><section class="card top"><div class="corner" onclick="pickCornerPhoto()"><img id="cornerPhoto" alt="Corner photo"><span id="cornerPhotoEmpty">ಫೋಟೋ</span><button class="admin-only" onclick="event.stopPropagation();deleteCornerPhoto()">✕</button></div><div><h1 id="site-title" data-edit="true">ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ</h1><p id="nimma-baraha" class="muted"></p><small id="status" aria-live="polite"></small></div></section><button class="gold admin-only" onclick="addPost()">+ ಹೊಸ ಪೋಸ್ಟ್</button><div id="posts-area"></div><button class="gold admin-only" onclick="addPost()">+ ಹೊಸ ಪೋಸ್ಟ್</button></main>
@@ -101,7 +101,7 @@ async function loadPostsFromFirebase(){
       if(doc.exists&&Array.isArray(doc.data().posts)){
         setPosts(doc.data().posts);
         loaded=true;
-        status(isMaster()?'Firestore ನಿಂದ ಲೋಡ್ ಆಯಿತು (Master)':'Firestore ನಿಂದ ಲೋಡ್ ಆಯಿತು (Slave Mirror)');
+        
         if(ENABLE_REDIS_WRITE)syncRedisQuietly(cachedPosts);
       }
     }catch(e){console.warn('Firestore load:',e)}
