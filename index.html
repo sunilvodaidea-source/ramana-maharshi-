@@ -125,6 +125,8 @@
     const ADMIN_EMAIL = "sunilvodaidea@gmail.com";
     const LOCAL_STORAGE_KEY = "posts";
     const FIRESTORE_DOC = ["site", "nimma-posts"];
+    const ENABLE_REDIS_READ = false; // /api/posts 404 ಸರಿಪಡಿಸಿದ ಮೇಲೆ true ಮಾಡಿ
+    const ENABLE_REDIS_WRITE = false; // ಸೇವ್/ಸಿಂಕ್ ವೇಳೆ Redis 404 ದೋಷ ತಪ್ಪಿಸಲು false; ನಂತರ true ಮಾಡಿ
 
     let app = null;
     let auth = null;
@@ -199,7 +201,8 @@
       return true;
     }
 
-    async function syncToRedisQuietly(posts) {
+    async function syncToRedisQuietly(posts, force = false) {
+      if (!force && !ENABLE_REDIS_WRITE) return false;
       if (typeof window.savePostsToRedis !== "function") return false;
       try {
         await window.savePostsToRedis(posts);
@@ -255,7 +258,7 @@
         }
       }
 
-      if (!loaded && typeof window.loadPostsFromRedis === "function") {
+      if (!loaded && ENABLE_REDIS_READ && typeof window.loadPostsFromRedis === "function") {
         try {
           const posts = await window.loadPostsFromRedis();
           if (Array.isArray(posts)) {
@@ -368,7 +371,7 @@
     });
 
     syncRedisBtn.addEventListener("click", async () => {
-      const ok = await syncToRedisQuietly(cachedPosts);
+      const ok = await syncToRedisQuietly(cachedPosts, true);
       status(ok ? "Redis ಸಿಂಕ್ ಯಶಸ್ವಿಯಾಯಿತು" : "Redis ಸಿಂಕ್ ವಿಫಲ (/api/posts 404)");
     });
 
