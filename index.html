@@ -44,9 +44,24 @@ const getPosts=()=>cachedPosts;
 function setPosts(posts){cachedPosts=sanitizePosts(posts);window.cachedPosts=cachedPosts;try{localStorage.setItem('posts',JSON.stringify(cachedPosts))}catch(e){console.warn('Local cache:',e)}}
 function status(s){$('status').textContent=s}
 
+function applySiteTitle(titleHtml){
+  if(typeof titleHtml!=='string'||!titleHtml.trim())return;
+  $('site-title').innerHTML=titleHtml;
+  document.title=$('site-title').textContent.trim()||'ಶ್ರೀ ರಮಣ ಮಹರ್ಷಿ';
+  try{localStorage.setItem('site-title',titleHtml)}catch(e){}
+}
+
 async function mirrorFirestore(posts){
   if(!db||!isMaster())return false;
-  await db.collection('site').doc('nimma-posts').set({posts});
+  const siteTitle=$('site-title')?.innerHTML||'';
+  await db.collection('site').doc('nimma-posts').set(
+    {
+      posts,
+      siteTitle,
+      updatedAt:new Date().toISOString()
+    },
+    {merge:true}
+  );
   return true;
 }
 
@@ -98,10 +113,14 @@ async function loadPostsFromFirebase(){
   if(db){
     try{
       const doc=await db.collection('site').doc('nimma-posts').get();
-      if(doc.exists&&Array.isArray(doc.data().posts)){
-        setPosts(doc.data().posts);
+      const data=doc.exists?(doc.data()||{}):{};
+      if(typeof data.siteTitle==='string'&&data.siteTitle.trim()){
+        applySiteTitle(data.siteTitle);
+      }
+      if(doc.exists&&Array.isArray(data.posts)){
+        setPosts(data.posts);
         loaded=true;
-        
+        status(isMaster()?'Firestore ನಿಂದ ಲೋಡ್ ಆಯಿತು (Master)':'Firestore ನಿಂದ ಲೋಡ್ ಆಯಿತು (Slave Mirror)');
         if(ENABLE_REDIS_WRITE)syncRedisQuietly(cachedPosts);
       }
     }catch(e){console.warn('Firestore load:',e)}
@@ -145,7 +164,7 @@ function enableEditMode(){if(!isMaster())return;if(!auth?.currentUser){alert('�
 function forceNormalView(){document.body.classList.remove('editing');document.querySelectorAll('[data-edit]').forEach(el=>el.contentEditable='false');$('sheet-text').contentEditable='false';renderPosts();stopPassTimer()}
 async function openBaraha(){if(!isMaster())return;if(!auth?.currentUser){alert('ಮೊದಲು Google Login ಮಾಡಿ');return}enableEditMode()}
 async function googleLogin(){if(!isMaster())return;if(!auth){alert('Firebase Auth ಲೋಡ್ ಆಗಿಲ್ಲ');return}try{if(auth.currentUser){if(confirm('Google Logout ಮಾಡಬೇಕೇ?'))await auth.signOut();return}const provider=new firebase.auth.GoogleAuthProvider();await auth.signInWithPopup(provider)}catch(e){console.error('Login:',e);alert('Login Error: '+e.message)}}
-async function saveAll(){if(!isEditing())return;try{await savePosts();await saveSheet();localStorage.setItem('site-title',$('site-title').innerHTML);status('ಎಲ್ಲವೂ ಉಳಿಸಲಾಗಿದೆ')}catch(e){alert('Save error: '+e.message)}}
+async function saveAll(){if(!isEditing())return;try{await savePosts();await saveSheet();applySiteTitle($('site-title').innerHTML);status('ಎಲ್ಲವೂ ಉಳಿಸಲಾಗಿದೆ')}catch(e){alert('Save error: '+e.message)}}
 async function exitEdit(){if(!isEditing())return;try{await saveAll()}finally{forceNormalView()}}
 async function autoLock(){if(!isEditing())return;try{await saveAll()}finally{forceNormalView()}}
 async function saveSheet(){if(!isEditing())return;localStorage.setItem('sheet-text-'+currentSheet,$('sheet-text').innerHTML);localStorage.setItem('sheet-title-'+currentSheet,$('sheet-title').textContent);$('sheet-msg').textContent='Saved'}
@@ -212,6 +231,6 @@ function stopPostAudio(){if('speechSynthesis'in window)speechSynthesis.cancel();
 Object.assign(window,{navGo,openSheet,closeSheet,goBack,goHome,openBaraha,googleLogin,saveAll,exitEdit,saveSheet,focusTyping,updateGmail,deleteContact,pickCornerPhoto,deleteCornerPhoto,addMegaLinkCorner,pickSheetPhoto,deleteSheetPhoto,addMegaLink,pickPostPhoto,deletePostPhoto,addMegaLinkPost,addPost,deletePost,toggleLike,focusComment,addComment,speakPost,pausePostAudio,stopPostAudio});
 if(auth){auth.onAuthStateChanged(u=>{$('loginBtn').textContent=u?ADMIN_EMAIL:'Google Login';adminUid=u?.uid||null;if(!u&&isEditing())forceNormalView()})}
 document.addEventListener('click',e=>{if(isEditing()&&e.isTrusted)resetPassTimerOnActivity()});
-$('site-title').innerHTML=localStorage.getItem('site-title')||$('site-title').innerHTML;
+applySiteTitle(localStorage.getItem('site-title')||$('site-title').innerHTML);
 loadCornerPhoto();updateGmail();loadPostsFromFirebase();
 </script></body></html>
