@@ -119,7 +119,7 @@ async function loadPostsFromFirebase(){
       if(doc.exists&&Array.isArray(data.posts)){
         setPosts(data.posts);
         loaded=true;
-        status(isMaster()?'Firestore ನಿಂದ ಲೋಡ್ ಆಯಿತು (Master)':'Firestore ನಿಂದ ಲೋಡ್ ಆಯಿತು (Slave Mirror)');
+       
         if(ENABLE_REDIS_WRITE)syncRedisQuietly(cachedPosts);
       }
     }catch(e){console.warn('Firestore load:',e)}
