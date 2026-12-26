@@ -1,66 +1,86 @@
-export default async function handler(req, res) {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  const key = "ramana:nimma-posts";
+const KEY = 'ramana:nimma-posts:v1';
 
+function getRedisConfig() {
+  const url =
+    process.env.UPSTASH_REDIS_REST_URL ||
+    process.env.KV_REST_API_URL ||
+    '';
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN ||
+    process.env.KV_REST_API_TOKEN ||
+    '';
+  return { url: url.replace(/\/+$/, ''), token };
+}
+
+async function redisCommand(command, ...args) {
+  const { url, token } = getRedisConfig();
   if (!url || !token) {
-    return res.status(500).json({ error: "Missing Upstash env vars" });
+    throw new Error('Missing Upstash Redis REST env variables');
+  }
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify([command, ...args]),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) {
+    throw new Error(data.error || `Redis request failed (${res.status})`);
+  }
+  return data.result;
+}
+
+function readJsonBody(req) {
+  if (!req.body) return {};
+  if (typeof req.body === 'string') {
+    return req.body.trim() ? JSON.parse(req.body) : {};
+  }
+  return req.body;
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
   }
 
   try {
-    if (req.method === "GET") {
-      const r = await fetch(url, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(["GET", key]),
-      });
-
-      const rawText = await r.text();
-      if (!r.ok) {
-        return res.status(502).json({ error: "Upstash HTTP error", status: r.status, detail: rawText.slice(0, 200) });
-      }
-
-      const data = JSON.parse(rawText);
+    if (req.method === 'GET') {
+      const raw = await redisCommand('GET', KEY);
       let posts = [];
-      if (Array.isArray(data.result)) {
-        posts = data.result;
-      } else if (typeof data.result === "string" && data.result) {
-        try {
-          posts = JSON.parse(data.result);
-        } catch {
-          posts = [];
-        }
+      if (typeof raw === 'string' && raw.trim()) {
+        const parsed = JSON.parse(raw);
+        posts = Array.isArray(parsed) ? parsed : [];
+      } else if (Array.isArray(raw)) {
+        posts = raw;
       }
       return res.status(200).json({ posts });
     }
 
-    if (req.method === "POST") {
-      const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-      const posts = Array.isArray(body.posts) ? body.posts : [];
+    if (req.method === 'POST' || req.method === 'PUT') {
+      const body = readJsonBody(req);
+      const posts = Array.isArray(body?.posts)
+        ? body.posts
+        : Array.isArray(body)
+        ? body
+        : null;
 
-      const r = await fetch(url, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(["SET", key, JSON.stringify(posts)]),
-      });
-
-      const rawText = await r.text();
-      if (!r.ok) {
-        return res.status(502).json({ error: "Upstash SET failed", status: r.status, detail: rawText.slice(0, 200) });
+      if (!posts) {
+        return res.status(400).json({ error: 'Expected { posts: [...] }' });
       }
 
-      const data = JSON.parse(rawText);
-      return res.status(200).json({ ok: data?.result === "OK", count: posts.length });
+      await redisCommand('SET', KEY, JSON.stringify(posts));
+      return res.status(200).json({ ok: true, count: posts.length });
     }
 
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: 'Method not allowed' });
   } catch (err) {
-    return res.status(500).json({ error: "Redis proxy error", detail: String(err?.message || err) });
+    console.error('api/posts error:', err);
+    return res.status(500).json({ error: err.message || 'Server error' });
   }
 }
